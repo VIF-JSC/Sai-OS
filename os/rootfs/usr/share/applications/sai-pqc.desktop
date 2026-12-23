@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Post-Quantum Security
+Name[vi]=Bảo mật hậu lượng tử
+Comment=Manage ML-KEM / ML-DSA post-quantum cryptography, document signing, and internal CA
+Comment[vi]=Quản lý mật mã hậu lượng tử ML-KEM / ML-DSA, ký số tài liệu và CA nội bộ
+Exec=/usr/bin/sai-pqc-gui
+Icon=security-high
+Terminal=false
+Categories=System;Settings;Security;
+Keywords=pqc;quantum;ml-kem;ml-dsa;tls;ssh;

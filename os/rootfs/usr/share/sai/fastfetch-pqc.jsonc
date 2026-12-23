@@ -1,0 +1,21 @@
+// Sai: `fastfetch --pqc` (see the wrapper in os/provision.d/10-identity.sh).
+// Plain `fastfetch` keeps its stock modules; only --pqc loads this file.
+{
+    "logo": { "type": "none" },
+    "display": { "separator": ": " },
+    "modules": [
+        "os",
+        "de",
+        "theme",
+        "font",
+        "locale",
+        {
+            "type": "command",
+            "key": "PQC key exchange",
+            // "Configured" only when the effective OpenSSL policy lists the hybrid
+            // group first AND this OpenSSL build offers it. It reports configuration,
+            // not whether a given connection negotiated it.
+            "text": "g=$(sed -n 's/^[[:space:]]*Groups[[:space:]]*=[[:space:]]*//p' /etc/ssl/openssl.conf.d/90-sai-pqc.conf 2>/dev/null | head -n1 | tr -d '*? ' | cut -d: -f1); if [ \"$g\" = X25519MLKEM768 ] && openssl list -tls-groups 2>/dev/null | grep -q X25519MLKEM768; then echo 'X25519MLKEM768 (Configured)'; else echo 'Not configured'; fi"
+        }
+    ]
+}
