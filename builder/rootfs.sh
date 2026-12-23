@@ -80,8 +80,6 @@ rootfs_run_provisioners() {
         chroot "$ROOTFS" /usr/bin/env \
             SAI_NAME="$SAI_NAME" \
             SAI_VERSION="$SAI_VERSION" \
-            SAI_WPS="${SAI_WPS:-1}" \
-            WPS_DEB_URL="${WPS_DEB_URL:-}" \
             SAI_PQC_DEB_URL="${SAI_PQC_DEB_URL:-}" \
             BASE_VERSION="$BASE_VERSION" \
             BASE_EDITION="$BASE_EDITION" \
@@ -129,11 +127,9 @@ rootfs_validate() {
         for p in /etc/dconf /usr/bin/sai-hello /usr/share/sai; do
             [ "$(stat -c %u "$p")" = 0 ] || { echo "not root-owned: $p" >&2; exit 1; }
         done
+        test -f /usr/share/applications/libreoffice-writer.desktop
         date -u +%Y-%m-%dT%H:%M:%SZ > /etc/sai-release-stamp
     '
-    # WPS is downloaded from an external CDN; if missing, warn but do not fail the build
-    run_in_rootfs 'test -d /opt/kingsoft/wps-office' || \
-        note "WPS Office is not in the rootfs (download failed or SAI_WPS=0) — the ISO ships without it."
 }
 
 rootfs_is_validated() { [ -f "$ROOTFS/etc/sai-release-stamp" ]; }

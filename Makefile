@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sai — shortcuts for ./saibuild. Pass ISO=/path/to/lmde.iso if you already have it.
-.PHONY: iso release disk quick unpack provision overlay pack shell inspect deb-desktop test clean clean-all help
+.PHONY: iso release cloud quick unpack provision overlay pack shell inspect deb-desktop test clean clean-all help
 
 iso:            ## Dev build (lz4, fast)
 	sudo ./saibuild all $(ISO)
@@ -8,8 +8,8 @@ iso:            ## Dev build (lz4, fast)
 release:        ## Release build (xz, smaller ISO)
 	sudo ./saibuild all --release $(ISO)
 
-disk:           ## Cloud disk image (qcow2; DISK_FORMATS="qcow2 vhd vmdk raw")
-	sudo ./saibuild disk $(ISO)
+cloud:          ## Cloud VM image (raw; CLOUD_FORMATS=raw,qcow2,vmdk,vhd,gce)
+	sudo CLOUD_FORMATS=$(or $(CLOUD_FORMATS),raw) ./saibuild cloud $(ISO)
 
 quick:          ## Validated rootfs → overlay + repack only
 	sudo ./saibuild quick $(ISO)
@@ -36,8 +36,8 @@ deb-desktop:    ## Liquid Glass look package for installed machines (dist/; need
 	bash builder/pkg-desktop.sh
 
 test:           ## Static tests: shellcheck (if installed) + unittest, no build needed
-	@command -v shellcheck >/dev/null && shellcheck -S warning -x saibuild builder/*.sh os/provision.d/*.sh os/disk/provision.d/*.sh \
-	    os/disk/rootfs/usr/lib/sai/grub-boot-device os/rootfs/usr/bin/sai-* os/rootfs/usr/local/bin/sai-* || echo "(shellcheck not installed, skipped)"
+	@command -v shellcheck >/dev/null && shellcheck -S warning -x saibuild builder/*.sh os/provision.d/*.sh os/cloud/provision.d/*.sh \
+	    os/rootfs/usr/bin/sai-* os/rootfs/usr/local/bin/sai-* || echo "(shellcheck not installed, skipped)"
 	python3 -m unittest discover -s tests -v
 
 clean:          ## Remove the workspace (keep cache + base ISO)

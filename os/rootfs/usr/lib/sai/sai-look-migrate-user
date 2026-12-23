@@ -72,7 +72,10 @@ import sys
 
 spices, skel, look_stamp, badge_stamp, badge_value, gwl_schema = sys.argv[1:7]
 GWL = "grouped-window-list@cinnamon.org"
+WPS = "wps-office-prometheus.desktop"
+APPS = os.environ.get("SAI_APPS_DIR", "/usr/share/applications")
 OLD_PINS = [
+    ["firefox.desktop", "libreoffice-writer.desktop", "mintinstall.desktop", "cinnamon-settings.desktop"],
     ["firefox.desktop", "wps-office-prometheus.desktop", "mintinstall.desktop", "cinnamon-settings.desktop"],
     ["nemo.desktop", "firefox.desktop", "org.gnome.Terminal.desktop"],   # Cinnamon's own default
 ]
@@ -128,7 +131,11 @@ if not os.path.exists(look_stamp):
     for path in user_gwl:
         data = load(path)
         if data and value(data, "pinned-apps") in OLD_PINS and value(new_pins, "pinned-apps"):
-            data["pinned-apps"]["value"] = value(new_pins, "pinned-apps")
+            pins = list(value(new_pins, "pinned-apps"))
+            # Machines installed with WPS Office have no LibreOffice: keep their office pin.
+            if WPS in value(data, "pinned-apps") and os.path.exists(os.path.join(APPS, WPS)):
+                pins = [WPS if p == "libreoffice-writer.desktop" else p for p in pins]
+            data["pinned-apps"]["value"] = pins
             save(path, data, "pinned-apps", reload_applet=True)
     for path in glob.glob(os.path.join(spices, "calendar@cinnamon.org", "*.json")):
         data = load(path)

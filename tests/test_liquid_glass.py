@@ -190,7 +190,7 @@ class ShellDefaultsTests(unittest.TestCase):
         pins = json.loads((self.SKEL / "grouped-window-list@cinnamon.org/1.json").read_text())
         self.assertEqual(pins["__md5__"], "", "an empty checksum makes Cinnamon merge into the live schema")
         self.assertEqual(pins["pinned-apps"]["value"],
-                         ["firefox.desktop", "wps-office-prometheus.desktop", "nemo.desktop",
+                         ["firefox.desktop", "libreoffice-writer.desktop", "nemo.desktop",
                           "cinnamon-settings.desktop", "org.gnome.Terminal.desktop"])
         # Cinnamon 6.4 (the ISO) calls the window count "number-display"; 6.6 renamed it.
         # Each version keeps the key its schema knows and drops the other.
@@ -249,13 +249,10 @@ class ShellDefaultsTests(unittest.TestCase):
                                      capture_output=True, text=True).stdout.strip()
                 self.assertEqual(out, want)
 
-    def test_locale_and_templates_root_causes(self):
+    def test_vietnamese_locale_is_generated(self):
         identity = (ROOT / "os/provision.d/10-identity.sh").read_text()
         self.assertIn("echo 'vi_VN.UTF-8 UTF-8' >> /etc/locale.gen", identity)
         self.assertIn("grep -qx 'vi_VN.utf8'", identity)
-        office = (ROOT / "os/provision.d/50-office.sh").read_text()
-        self.assertLess(office.index("mkdir -p /root/Templates"), office.index('install -y "$DEB"'))
-        self.assertIn("relocate_stray_templates", office)
 
 
 class GreeterTests(unittest.TestCase):
@@ -739,7 +736,7 @@ printf "%s\\n" "$*" >> "$HOME/gdbus.log"
         script.write_text(self.USER.read_text().replace("/etc/skel/", str(RFS / "etc/skel") + "/"))
         env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"),
                    PATH=f"{bindir}:{os.environ['PATH']}", FAKE_GSETTINGS_DB=str(db),
-                   SAI_GWL_SCHEMA=str(schema), FAKE_RUN_STATE=run_state, SAI_WAIT_SECONDS="1")
+                   SAI_GWL_SCHEMA=str(schema), SAI_APPS_DIR=str(home / "apps"), FAKE_RUN_STATE=run_state, SAI_WAIT_SECONDS="1")
         proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env, timeout=30)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(db.read_text())
@@ -806,6 +803,22 @@ printf "%s\\n" "$*" >> "$HOME/gdbus.log"
             again = self.run_user_script(home, state)
             self.assertEqual(again["resets"], [])
             self.assertEqual(self.calls(home), [])
+
+    def test_user_step_keeps_the_installed_office_suite(self):
+        wps, writer = "wps-office-prometheus.desktop", "libreoffice-writer.desktop"
+        for old, installed, expected in ((wps, True, wps), (wps, False, writer), (writer, False, writer)):
+            with self.subTest(old=old, installed=installed), tempfile.TemporaryDirectory() as d:
+                home = Path(d)
+                spices = self.make_user(home, ["firefox.desktop", old, "mintinstall.desktop",
+                                               "cinnamon-settings.desktop"])
+                (home / "apps").mkdir()
+                if installed:
+                    (home / "apps" / wps).touch()
+                self.run_user_script(home, {"resets": [], "values": {}})
+                gwl = json.loads((spices / "grouped-window-list@cinnamon.org/1.json").read_text())
+                self.assertEqual(gwl["pinned-apps"]["value"],
+                                 ["firefox.desktop", expected, "nemo.desktop",
+                                  "cinnamon-settings.desktop", "org.gnome.Terminal.desktop"])
 
     def test_user_step_waits_for_cinnamon(self):
         with tempfile.TemporaryDirectory() as d:

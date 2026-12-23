@@ -3,7 +3,7 @@
     "pinned-apps": {
         "value": [
             "firefox.desktop",
-            "wps-office-prometheus.desktop",
+            "libreoffice-writer.desktop",
             "nemo.desktop",
             "cinnamon-settings.desktop",
             "org.gnome.Terminal.desktop"

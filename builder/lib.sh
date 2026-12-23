@@ -84,16 +84,18 @@ run_in_rootfs() {
 
 # Remove the workspace; refuse if anything is still mounted (protects the host)
 drop_workspace() {
-    disk_teardown 2>/dev/null || true
+    cloud_teardown 2>/dev/null || true
     leave_rootfs
     umount "$WORK/mnt" 2>/dev/null || true
     local dir
-    for dir in "$ROOTFS" "$WORK/disk-mnt"; do
+    for dir in "$ROOTFS" "$WORK/cloud-mnt" "$WORK/cloud-final-mnt"; do
         if grep -q " $(readlink -f "$dir" 2>/dev/null || echo "$dir")[/ ]" /proc/mounts 2>/dev/null; then
             fail "Mounts still active under $dir — not removing. Unmount with: sudo umount -Rlf $dir"
         fi
     done
-    rm -rf "${ROOTFS:?}" "${ISO_TREE:?}" "${WORK:?}/mnt" "${WORK:?}/disk-mnt" "${WORK:?}/disk.raw"
+    rm -rf "${ROOTFS:?}" "${ISO_TREE:?}" "${WORK:?}/mnt" \
+        "${WORK:?}/cloud-mnt" "${WORK:?}/cloud-final-mnt" "${WORK:?}/gce" \
+        "${WORK:?}/cloud-disk.raw" "${WORK:?}/cloud-final.raw"
 }
 
 show_result() {

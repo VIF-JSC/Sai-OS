@@ -18,8 +18,6 @@ BASE_ISO_URL="https://mirrors.kernel.org/linuxmint/debian/${BASE_ISO_FILE}"
 APT_MIRROR="${APT_MIRROR:-}"
 
 # --- Optional components ---
-SAI_WPS="${SAI_WPS:-1}"          # 0 = skip WPS Office (keep LMDE's LibreOffice)
-WPS_DEB_URL="${WPS_DEB_URL:-}"   # alternative WPS .deb URL; empty = default in 50-office.sh
 SAI_PQC_DEB_DIR="${SAI_PQC_DEB_DIR:-}"   # optional directory containing sai-pqc-*.deb packages
 SAI_PQC_DEB_URL="${SAI_PQC_DEB_URL:-}"   # optional URL to download sai-pqc .deb at build time
 
@@ -35,16 +33,18 @@ OUT_ISO="${OUT_ISO:-Sai-${SAI_VERSION}-amd64.iso}"
 # ISO volume label: ISO 9660 allows only A-Z 0-9 _ (a hyphen triggers warnings)
 ISO_LABEL="SAI"
 
-# --- Cloud disk image (./saibuild disk) ---
-# Virtual disk size; "auto" = provisioned rootfs + DISK_HEADROOM_GB, rounded up.
-# The cloud flavor's disk must be at least this big; the root partition grows
-# to fill a bigger disk on first boot (cloud-init growpart).
-DISK_SIZE="${DISK_SIZE:-auto}"
-DISK_HEADROOM_GB="${DISK_HEADROOM_GB:-4}"
-# Space-separated output formats: qcow2 raw vhd vmdk
-DISK_FORMATS="${DISK_FORMATS:-qcow2}"
-DISK_BASENAME="${DISK_BASENAME:-Sai-${SAI_VERSION}-amd64-cloud}"
-SAI_XRDP="${SAI_XRDP:-1}"        # 0 = no remote desktop (SSH + provider console only)
+# --- Cloud image (./saibuild cloud) ---
+# Output base name (relative to the repo, or an absolute path); each format adds
+# its own extension (.raw, .qcow2, ...)
+OUT_CLOUD="${OUT_CLOUD:-Sai-${SAI_VERSION}-cloud-amd64}"
+# Comma-separated: raw (default; AWS snapshot, dd, any qemu-img input),
+# qcow2 (OpenStack/KVM/Proxmox), vmdk (VMware/AWS), vhd (Azure), gce (Google Cloud tar.gz)
+CLOUD_FORMATS="${CLOUD_FORMATS:-raw}"
+CLOUD_DISK_GB="${CLOUD_DISK_GB:-}"   # working disk while building; empty = rootfs size + 25%
+CLOUD_SHRINK="${CLOUD_SHRINK:-1}"    # 1 = final raw disk sized to data + CLOUD_SLACK_MB
+CLOUD_SLACK_MB="${CLOUD_SLACK_MB:-1024}"  # free space left in root before growpart runs
+CLOUD_RDP="${CLOUD_RDP:-1}"          # 1 = xrdp remote desktop on 3389; 0 = SSH only
+CLOUD_USER="${CLOUD_USER:-saiadmin}" # default cloud-init user (password comes from the cloud)
 
 # --- squashfs compression: lz4 is fast for dev, xz is small for release ---
 SQUASH_ARGS=(-comp lz4 -noappend)
