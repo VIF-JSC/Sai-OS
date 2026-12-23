@@ -12,8 +12,14 @@ PRETTY="Sai ${V}"
 echo "[identity] ${PRETTY} (base: LMDE ${BASE_VERSION:-7} / Debian 13)"
 
 # --- Language: English by default, Vietnamese generated so users can switch ---
-sed -i -e 's/^# *\(vi_VN.UTF-8 UTF-8\)/\1/' -e 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+# Debian lists Vietnamese as "# vi_VN UTF-8" (no .UTF-8 suffix), so uncommenting a
+# "vi_VN.UTF-8 UTF-8" line never matched and Vietnamese was never generated. Add the
+# explicit vi_VN.UTF-8 entry instead: it yields the vi_VN.utf8 locale that LANG and
+# Language Settings use, and live-installer copies this file to the installed system.
+sed -i -e 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+grep -qx 'vi_VN.UTF-8 UTF-8' /etc/locale.gen || echo 'vi_VN.UTF-8 UTF-8' >> /etc/locale.gen
 locale-gen >/dev/null
+locale -a | grep -qx 'vi_VN.utf8' || { echo "[identity] ERROR: vi_VN.UTF-8 locale was not generated" >&2; exit 1; }
 printf 'LANG=en_US.UTF-8\n' > /etc/default/locale
 
 # --- Timezone: Vietnam ---
@@ -95,31 +101,17 @@ find /etc/skel /root -maxdepth 2 -type f \( -name '.bashrc' -o -name '.profile' 
     -exec sed -i 's/\bmint\b/sai/g' {} + 2>/dev/null || true
 rm -f /etc/skel/.config/dconf/user
 
-# --- Terminal logo for neofetch/fastfetch ---
+# --- neofetch/fastfetch: no logo at all ---
+# Sai ships no logo. Without these wrappers both tools would draw the Debian/Mint
+# logo they detect from ID_LIKE.
 mkdir -p /usr/local/bin
 if [ -x /usr/bin/fastfetch ]; then
-    cat > /usr/local/bin/fastfetch <<'EOF'
-#!/bin/sh
-# fastfetch with the Sai logo
-for logo in /usr/share/sai/ascii-logo-color.ansi /usr/share/sai/ascii-logo.txt; do
-    [ -f "$logo" ] && exec /usr/bin/fastfetch --logo "$logo" "$@"
-done
-exec /usr/bin/fastfetch "$@"
-EOF
-    chmod 755 /usr/local/bin/fastfetch
+    install -m 755 /usr/lib/sai/fastfetch-wrapper /usr/local/bin/fastfetch   # adds --pqc
 fi
 if [ -x /usr/bin/neofetch ]; then
     cat > /usr/local/bin/neofetch <<'EOF'
 #!/bin/sh
-# neofetch with the Sai logo: print the logo, then the info block below it
-# (neofetch --ascii miscalculates the width when the logo contains ANSI colors)
-for logo in /usr/share/sai/ascii-logo-color.ansi /usr/share/sai/ascii-logo.txt; do
-    if [ -f "$logo" ]; then
-        cat "$logo"
-        exec /usr/bin/neofetch --off "$@"
-    fi
-done
-exec /usr/bin/neofetch "$@"
+exec /usr/bin/neofetch --off "$@"
 EOF
     chmod 755 /usr/local/bin/neofetch
 fi

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/polkit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Sai-OS / sai-pqc</vendor>
+  <vendor_url>https://sai.internal/</vendor_url>
+
+  <action id="org.saios.pqc.configure">
+    <description>Configure system-wide Post-Quantum Cryptography policies</description>
+    <description xml:lang="vi">Cấu hình chính sách Mật mã Hậu lượng tử toàn hệ thống</description>
+    <message>Authentication is required to modify TLS, OpenSSH, and browser PQC settings.</message>
+    <message xml:lang="vi">Cần xác thực để thay đổi cấu hình PQC cho TLS, OpenSSH và trình duyệt.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="org.saios.pqc.ca">
+    <description>Manage the internal ML-DSA-65 Certificate Authority</description>
+    <description xml:lang="vi">Quản lý Tổ chức Chứng thực nội bộ ML-DSA-65</description>
+    <message>Authentication is required to initialize the PQ Root CA or issue internal certificates.</message>
+    <message xml:lang="vi">Cần xác thực để khởi tạo PQ Root CA hoặc cấp chứng thư nội bộ.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

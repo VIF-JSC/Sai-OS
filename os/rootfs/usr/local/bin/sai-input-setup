@@ -6,9 +6,11 @@ set -u
 
 ME="${USER:-$(id -un)}"
 
-# The Lotus server runs per user via systemd
+# The Lotus server runs per user via systemd. Enabling a system unit needs root: the live
+# session's polkit allows it without asking; elsewhere it must fail quietly, not pop up an
+# admin password prompt at every login.
 if command -v systemctl >/dev/null 2>&1; then
-    systemctl enable --now "fcitx5-lotus-server@${ME}.service" >/dev/null 2>&1 || true
+    systemctl --no-ask-password enable --now "fcitx5-lotus-server@${ME}.service" >/dev/null 2>&1 || true
 fi
 
 # IBus from the stock session (if it started) would fight fcitx5 for key events

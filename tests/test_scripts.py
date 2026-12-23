@@ -17,7 +17,8 @@ SCRIPTS = (
        ROOT / "os/rootfs/usr/bin/sai-theme-apply",
        ROOT / "os/rootfs/usr/local/bin/sai-input-setup",
        ROOT / "os/rootfs/usr/bin/sai-first-run",
-       ROOT / "os/rootfs/usr/bin/sai-install-launcher"]
+       ROOT / "os/rootfs/usr/bin/sai-install-launcher",
+       ROOT / "os/rootfs/usr/share/sai/migrations/10-enable-pqc.sh"]
 )
 
 

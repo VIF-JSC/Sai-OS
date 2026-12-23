@@ -74,6 +74,18 @@ class CloudImageTests(unittest.TestCase):
         # password auth is left to cloud-init's ssh_pwauth
         self.assertNotIn("PasswordAuthentication", conf)
 
+    def test_boot_ordering_cycle_is_avoided_and_checked(self):
+        """networking.service cycles with cloud-init and can cost the VM its SSH key."""
+        remote = (CLOUD / "provision.d/30-remote-access.sh").read_text()
+        self.assertIn("systemctl disable networking.service", remote)
+        build = (ROOT / "builder/cloud.sh").read_text()
+        body = build[build.index("\ncloud_build() {"):]
+        self.assertLess(body.index("cloud_run_provisioners"), body.index("cloud_check_boot_order"))
+
+    def test_no_root_remote_desktop(self):
+        remote = (CLOUD / "provision.d/30-remote-access.sh").read_text()
+        self.assertIn("AllowRootLogin=false", remote)
+
     def test_saibuild_help_lists_cloud(self):
         proc = subprocess.run(["bash", str(ROOT / "saibuild"), "help"],
                               capture_output=True, text=True, cwd=ROOT)

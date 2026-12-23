@@ -1,36 +1,24 @@
 # Sai system defaults (schema override; users can still change them in Settings).
 # Split of responsibilities: panel layout and theme live in /etc/dconf/db/local.d/00-sai-desktop;
-# this file holds what dconf does not cover: login screen, plain GTK apps, Nemo, power, keybindings.
+# this file holds what dconf does not cover: plain GTK apps, Nemo, power, keybindings.
 
 # --- Login screen (Slick Greeter) ---
-[x.dm.slick-greeter]
-theme-name='Cinnamon-Delight'
-icon-theme-name='Win11'
-cursor-theme-name='Bibata-Modern-Classic'
-cursor-theme-size=24
-font-name='Be Vietnam Pro 11'
-background='/usr/share/backgrounds/sai/default.png'
-draw-user-backgrounds=false
+# The login screen is configured only in /etc/lightdm/slick-greeter.conf, which
+# overrides every greeter key; a copy here would only drift.
 
-# --- Desktop background (solid color shown before the image loads) ---
+# --- Desktop background (the pre-load colour is set in dconf 00-sai-desktop) ---
 [org.cinnamon.desktop.background]
 picture-uri='file:///usr/share/backgrounds/sai/default.png'
 picture-options='zoom'
-color-shading-type='solid'
-primary-color='#0A1226'
-secondary-color='#0F4FD6'
 
 [org.gnome.desktop.background]
 picture-uri='file:///usr/share/backgrounds/sai/default.png'
 picture-options='zoom'
-color-shading-type='solid'
-primary-color='#0A1226'
-secondary-color='#0F4FD6'
 show-desktop-icons=false
 
 # --- Fonts for plain GNOME/GTK apps ---
 [org.gnome.desktop.interface]
-gtk-theme='Cinnamon-Delight'
+gtk-theme='Sai-Liquid-Glass-Light'
 icon-theme='Win11'
 cursor-theme='Bibata-Modern-Classic'
 font-name='Be Vietnam Pro 10'
@@ -38,7 +26,7 @@ document-font-name='Be Vietnam Pro 10'
 monospace-font-name='DejaVu Sans Mono 10'
 
 [org.gnome.desktop.wm.preferences]
-theme='Cinnamon-Delight'
+theme='Sai-Liquid-Glass-Light'
 titlebar-font='Be Vietnam Pro Bold 10'
 titlebar-uses-system-font=false
 button-layout=':minimize,maximize,close'

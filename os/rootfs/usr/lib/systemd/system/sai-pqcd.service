@@ -1,0 +1,16 @@
+[Unit]
+Description=Sai Post-Quantum Cryptography D-Bus Service
+Documentation=man:sai-pqc(1)
+
+[Service]
+Type=dbus
+BusName=org.saios.Pqc1
+ExecStart=/usr/bin/sai-pqcd
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+ReadWritePaths=/etc/ssl /etc/ssh /etc/firefox /etc/chromium /etc/opt /etc/brave /etc/crypto-policies /etc/gnutls /usr/local/share/ca-certificates /var/lib/sai

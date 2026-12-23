@@ -4,6 +4,7 @@ brand/tmp/
 # Build output
 build/
 Sai-*.iso
+Sai-*-cloud.*
 SHA256SUMS
 SHA256SUMS.cloud
 Sai-*-cloud-*.raw

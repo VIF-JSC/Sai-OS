@@ -52,7 +52,9 @@ rootfs_apply_overlay() {
     # fcitx5/profile must be a FILE; remove a same-named directory so rsync does not fail
     [ -d "$ROOTFS/etc/skel/.config/fcitx5/profile" ] && \
         rm -rf "$ROOTFS/etc/skel/.config/fcitx5/profile"
-    rsync -a "$src/" "$ROOTFS/"
+    # Root-owned, never group/other-writable: without --chown the checkout user's uid
+    # would own /etc, /usr and every new path, and become uid 1000 (the first user).
+    rsync -a --chown=root:root --chmod=D755,Fgo-w --exclude=__pycache__ "$src/" "$ROOTFS/"
 
     # The overlay changes dconf/gschema files, so recompile or the ISO ships a stale DB
     [ -d "$ROOTFS/etc/dconf/db/local.d" ] && run_in_rootfs \
@@ -64,6 +66,11 @@ rootfs_apply_overlay() {
 
 # Run os/provision.d/NN-*.sh in order inside the rootfs
 rootfs_run_provisioners() {
+    if [ -n "${SAI_PQC_DEB_DIR:-}" ] && [ -d "$SAI_PQC_DEB_DIR" ]; then
+        mkdir -p "$ROOTFS/tmp/sai-pqc-debs"
+        cp -f "$SAI_PQC_DEB_DIR"/*.deb "$ROOTFS/tmp/sai-pqc-debs/" 2>/dev/null || true
+    fi
+
     local script name
     for script in "$BUILD_ROOT/os/provision.d/"*.sh; do
         [ -f "$script" ] || continue
@@ -73,6 +80,7 @@ rootfs_run_provisioners() {
         chroot "$ROOTFS" /usr/bin/env \
             SAI_NAME="$SAI_NAME" \
             SAI_VERSION="$SAI_VERSION" \
+            SAI_PQC_DEB_URL="${SAI_PQC_DEB_URL:-}" \
             BASE_VERSION="$BASE_VERSION" \
             BASE_EDITION="$BASE_EDITION" \
             /bin/bash "/tmp/$name"
@@ -95,14 +103,30 @@ rootfs_validate() {
         test -x /usr/bin/sai-update
         test -x /usr/bin/sai-install-launcher
         test -x /usr/bin/sai-first-run
+        test -x /usr/bin/sai-hello
+        test -x /usr/bin/sai-install-done
+        test -f /usr/lib/sai/sai_glass.py
+        fc-list | grep -q Pacifico
         test -f /usr/share/applications/sai-welcome.desktop
         test -f /usr/share/sai/welcome/index.html
         test -f /etc/xdg/autostart/sai-first-run.desktop
         test -f /etc/skel/Desktop/sai-welcome.desktop
         test -f /etc/firefox/policies/policies.json
+        test -f /etc/ssl/openssl.conf.d/90-sai-pqc.conf
         test -d /etc/skel/Templates
         grep -q "^ENABLED=yes" /etc/ufw/ufw.conf
         command -v fcitx5 >/dev/null
+        # The Sai themes import these mint-themes files by absolute path
+        test -f /usr/share/themes/Mint-Y-Blue/gtk-3.0/gtk.css
+        test -f /usr/share/themes/Mint-Y-Blue/cinnamon/cinnamon.css
+        test -f /usr/share/themes/Mint-Y-Dark-Blue/gtk-3.0/gtk.css
+        test -f /usr/share/themes/Mint-Y-Dark-Blue/cinnamon/cinnamon.css
+        test -f /usr/share/themes/Sai-Liquid-Glass-Light/cinnamon/cinnamon.css
+        test -f /usr/share/themes/Sai-Liquid-Glass-Dark/cinnamon/cinnamon.css
+        # The overlay must land root-owned (see rootfs_apply_overlay)
+        for p in /etc/dconf /usr/bin/sai-hello /usr/share/sai; do
+            [ "$(stat -c %u "$p")" = 0 ] || { echo "not root-owned: $p" >&2; exit 1; }
+        done
         test -f /usr/share/applications/libreoffice-writer.desktop
         date -u +%Y-%m-%dT%H:%M:%SZ > /etc/sai-release-stamp
     '

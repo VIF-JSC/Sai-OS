@@ -8,7 +8,7 @@ APT=(apt-get -o DPkg::Lock::Timeout=600)
 
 echo "[cloud] Removing live-session packages..."
 mapfile -t live_pkgs < <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' \
-        'live-boot*' 'live-config*' 'live-tools' 'live-installer*' 'casper' 'calamares*' \
+        'live-boot*' 'live-config*' 'live-tools' 'live-installer*' 'casper' 'calamares*' 'mint-live-session' \
         2>/dev/null | awk '$1 ~ /^ii/ {print $2}')
 if [ ${#live_pkgs[@]} -gt 0 ]; then
     echo "[cloud]   ${live_pkgs[*]}"
@@ -24,6 +24,10 @@ rm -f /etc/xdg/autostart/sai-install-mode.desktop \
       /usr/bin/sai-install-launcher \
       /usr/share/applications/live-installer.desktop \
       /etc/skel/Desktop/live-installer.desktop
+
+# Show the user list on the login screen, as the installer does
+[ -f /etc/lightdm/lightdm.conf ] && \
+    sed -i -r 's/^#?(greeter-hide-users)\s*=.*/\1=false/' /etc/lightdm/lightdm.conf
 
 # Live users must not exist in the image; cloud-init creates the real user
 for u in mint sai "${CLOUD_USER:-saiadmin}"; do

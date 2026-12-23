@@ -22,12 +22,19 @@ echo "[cloud] default user: $U"
 systemctl enable ssh >/dev/null 2>&1 || true
 systemctl enable qemu-guest-agent >/dev/null 2>&1 || true
 
+# NetworkManager owns the interfaces, so ifupdown's networking.service has nothing
+# to do, and it closes a boot ordering cycle with cloud-init-network: systemd then
+# drops a random job and the VM can come up without the SSH key from the cloud.
+systemctl disable networking.service >/dev/null 2>&1 || true
+
 ports=(22)
 if [ "${CLOUD_RDP:-1}" = "1" ]; then
     echo "[cloud] Installing xrdp remote desktop..."
     "${APT[@]}" install -y xrdp xorgxrdp
     # xrdp reads the TLS key through the ssl-cert group
     adduser xrdp ssl-cert >/dev/null 2>&1 || true
+    # Never offer a root desktop session
+    sed -i 's/^AllowRootLogin=.*/AllowRootLogin=false/' /etc/xrdp/sesman.ini
     systemctl enable xrdp >/dev/null 2>&1 || true
     ports+=(3389)
 fi

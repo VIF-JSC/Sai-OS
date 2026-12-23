@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sai look update
+Name[vi]=Cập nhật giao diện Sai
+Comment=Moves this user's settings to the current Sai look; exits at once when done
+Comment[vi]=Chuyển thiết lập của người dùng sang giao diện Sai hiện tại, một lần
+Exec=/usr/lib/sai/sai-look-migrate-user
+Terminal=false
+NoDisplay=true
+OnlyShowIn=X-Cinnamon;

@@ -97,6 +97,16 @@ cloud_run_provisioners() {
     done
 }
 
+# An ordering cycle makes systemd drop a random job at boot (e.g. cloud-init's
+# network stage, losing the SSH key), so refuse to ship one.
+cloud_check_boot_order() {
+    local cycles analyze=(chroot "$CLOUD_MNT" systemd-analyze verify)
+    command -v systemd-analyze >/dev/null && analyze=(systemd-analyze verify --root="$CLOUD_MNT")
+    cycles=$("${analyze[@]}" default.target multi-user.target cloud-init.target 2>&1 |
+             grep -i 'ordering cycle' || true)
+    [ -z "$cycles" ] || fail "systemd ordering cycle in the cloud image:"$'\n'"$cycles"
+}
+
 # GPT layout shared by the working disk and the final disk, so partition start
 # sectors (which GRUB's boot code points at) are identical on both.
 #   1: BIOS boot (GRUB core.img)  2: EFI system  3: root, LAST so growpart can extend it
@@ -253,10 +263,11 @@ EOF
 
     # 4. Cloud overlay + provisioning (removes live bits, installs cloud-init,
     #    drivers, guest agents, bootloader, then seals the image)
-    [ -d "$BUILD_ROOT/os/cloud/rootfs" ] && rsync -a "$BUILD_ROOT/os/cloud/rootfs/" "$CLOUD_MNT/"
+    [ -d "$BUILD_ROOT/os/cloud/rootfs" ] && rsync -a --chown=root:root "$BUILD_ROOT/os/cloud/rootfs/" "$CLOUD_MNT/"
     install -m 0644 "$BUILD_ROOT/os/cloud/packages.txt" "$CLOUD_MNT/tmp/cloud-packages.txt"
     cloud_mount_virtual
     cloud_run_provisioners
+    cloud_check_boot_order
     rm -f "$CLOUD_MNT/etc/resolv.conf"
 
     # 5. Make the raw file as small as the data: repack onto a right-sized disk

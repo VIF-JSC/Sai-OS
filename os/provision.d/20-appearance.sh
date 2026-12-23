@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Appearance: icon theme, cursor, font, Cinnamon theme, and Mint defaults pointed at Sai.
+# Appearance: icon theme, cursor, font, and Mint defaults pointed at the Sai theme.
 set -e
 export DEBIAN_FRONTEND=noninteractive
 APT=(apt-get -o DPkg::Lock::Timeout=600)
@@ -8,7 +8,8 @@ APT=(apt-get -o DPkg::Lock::Timeout=600)
 echo "[appearance] Installing download tools..."
 "${APT[@]}" update -qq
 "${APT[@]}" install -y --no-install-recommends \
-    unzip wget curl git ca-certificates file xz-utils fontconfig cabextract python3
+    unzip wget curl git ca-certificates file xz-utils fontconfig cabextract python3 \
+    python3-gi python3-gi-cairo gir1.2-gtk-3.0 gir1.2-pango-1.0 gir1.2-gdkpixbuf-2.0  # sai-hello
 
 fetch_zip() {  # fetch_zip <url> <extract dir>
     local url="$1" dest="$2" tmp
@@ -32,11 +33,8 @@ fi
 # The theme's install.sh installs to /usr/share/icons/Win11* when run as root
 [ -d /usr/share/icons/Win11 ] || echo "[appearance] WARNING: Win11 icons not installed" >&2
 
-# Add the Sai logo to the theme AFTER installing (install.sh wipes the theme
-# directory, so the override cannot live in the overlay)
-if [ -d /usr/share/sai/icon-overrides/Win11 ] && [ -d /usr/share/icons/Win11 ]; then
-    cp -a /usr/share/sai/icon-overrides/Win11/. /usr/share/icons/Win11/
-fi
+# Sai's Win11 icon overrides are copied in by sai-look-system (below), after this
+# install: install.sh wipes the theme directory, so they cannot live in the overlay.
 
 # --- Cursor: Bibata ---
 echo "[appearance] Bibata cursor..."
@@ -52,48 +50,21 @@ if fetch_zip "https://github.com/bettergui/BeVietnamPro/archive/refs/heads/maste
     mkdir -p /usr/share/fonts/truetype/be-vietnam-pro
     find /tmp/bvp -name '*.ttf' -exec cp {} /usr/share/fonts/truetype/be-vietnam-pro/ \;
     rm -rf /tmp/bvp
-    fc-cache -f >/dev/null || true
 fi
+# Index every font, including Pacifico from the overlay (first-login greeting, sai-hello)
+fc-cache -f >/dev/null || true
 
-# --- Theme: Cinnamon Delight (+ companion icons) ---
-echo "[appearance] Cinnamon Delight theme..."
-for repo in Cinnamon-Delight Cinnamon-Delight-Icons; do
-    rm -rf "/tmp/$repo"
-    git clone --depth 1 "https://github.com/DrMcC0y/${repo}.git" "/tmp/$repo" || continue
-    case "$repo" in
-        Cinnamon-Delight)       dest="/usr/share/themes/Cinnamon-Delight" ;;
-        Cinnamon-Delight-Icons) dest="/usr/share/icons/Cinnamon-Delight-Icons" ;;
-    esac
-    rm -rf "$dest"
-    # The repo may keep the theme in a same-named subdirectory or at the root
-    if [ -d "/tmp/$repo/$(basename "$dest")" ]; then
-        cp -a "/tmp/$repo/$(basename "$dest")" "$(dirname "$dest")/"
-    else
-        mkdir -p "$dest"
-        cp -a "/tmp/$repo/." "$dest/"
-    fi
-    rm -rf "/tmp/$repo"
+# --- Theme: Sai-Liquid-Glass-Light/-Dark ship in the overlay (/usr/share/themes) and
+# import Mint-Y-Blue / Mint-Y-Dark-Blue from mint-themes; nothing to download here.
+for f in /usr/share/themes/Mint-Y-Blue/gtk-3.0/gtk.css /usr/share/themes/Mint-Y-Blue/cinnamon/cinnamon.css \
+         /usr/share/themes/Mint-Y-Dark-Blue/gtk-3.0/gtk.css /usr/share/themes/Mint-Y-Dark-Blue/cinnamon/cinnamon.css; do
+    [ -f "$f" ] || echo "[appearance] WARNING: theme base missing: $f" >&2
 done
 
-# --- Point Mint's defaults at the Sai theme/wallpaper ---
-ART=/usr/share/glib-2.0/schemas/mint-artwork.gschema.override
-if [ -f "$ART" ]; then
-    sed -i \
-        -e 's/Mint-Y-Dark-Aqua\|Mint-Y-Dark\|Mint-Y-Aqua/Cinnamon-Delight/g' \
-        -e 's/Mint-Y-Sand/Win11/g' \
-        -e 's|/usr/share/backgrounds/linuxmint/default_background.jpg|/usr/share/backgrounds/sai/default.png|g' \
-        -e 's/linuxmint-logo-ring-symbolic/sai-logo-symbolic/g' \
-        "$ART"
-fi
-GREETER=/etc/lightdm/lightdm-gtk-greeter.conf.d/99_linuxmint.conf
-if [ -f "$GREETER" ]; then
-    sed -i \
-        -e 's|/usr/share/backgrounds/linuxmint/default_background.jpg|/usr/share/backgrounds/sai/default.png|g' \
-        -e 's/Mint-Y-Aqua/Cinnamon-Delight/g' -e 's/Mint-Y-Sand/Win11/g' \
-        "$GREETER"
-fi
+# --- Mint's defaults → Sai theme/wallpaper, login-screen CSS, schema + dconf rebuild ---
+/usr/lib/sai/sai-look-system
 
-# Mint installer icon → Sai logo
+# Mint installer icon → neutral grid glyph (neither the Mint nor a Sai logo)
 [ -f /usr/share/pixmaps/sai-logo.png ] && \
     cp -f /usr/share/pixmaps/sai-logo.png /usr/share/pixmaps/mintubiquity.png
 

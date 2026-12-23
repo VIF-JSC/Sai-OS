@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Sai-Liquid-Glass-Dark
+Comment=Sai liquid glass: frosted surfaces over the light-blue wallpaper
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Sai-Liquid-Glass-Dark
+IconTheme=Win11
+CursorTheme=Bibata-Modern-Classic
+ButtonLayout=:minimize,maximize,close

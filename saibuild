@@ -62,7 +62,7 @@ case "$CMD" in
     clean-all)
         require_root
         drop_workspace
-        rm -rf "$WORK/.cache" Sai-*.iso ./*.log
+        rm -rf "$WORK/.cache" Sai-*.iso Sai-*-cloud.* Sai-*-cloud-* ./*.log
         done_ "Workspace + cache removed."
         exit 0 ;;
 esac
@@ -143,6 +143,8 @@ case "$CMD" in
             fi
             note "Rootfs not fully provisioned — provisioning before building the cloud image."
             rootfs_provision
+        else
+            rootfs_apply_overlay
         fi
         cloud_build
         show_cloud_result

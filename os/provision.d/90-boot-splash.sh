@@ -12,20 +12,18 @@ rm -f "$THEME"/*.png   # drop assets from previous builds to avoid mismatched fr
 
 # Copy only the assets Plymouth needs. Do NOT copy the 4K wallpapers here: the whole
 # theme directory goes into the initramfs (bigger initrd, slower boot).
-for f in animation-*.png throbber-*.png watermark.png plymouth-logo.png \
-         bullet.png entry.png lock.png; do
+# No watermark/logo is shipped: the boot screen shows only the spinner.
+for f in animation-*.png throbber-*.png bullet.png entry.png lock.png; do
     cp "$ASSETS"/$f "$THEME/" 2>/dev/null || true
 done
 
-# If the brand set lacks any frame, substitute the watermark
-if [ -f "$THEME/watermark.png" ]; then
-    for i in $(seq -f '%04g' 1 36); do
-        [ -f "$THEME/animation-$i.png" ] || cp "$THEME/watermark.png" "$THEME/animation-$i.png"
-    done
-    for i in $(seq -f '%04g' 1 30); do
-        [ -f "$THEME/throbber-$i.png" ] || cp "$THEME/watermark.png" "$THEME/throbber-$i.png"
-    done
-fi
+# Every spinner frame must exist, otherwise two-step draws nothing
+for i in $(seq -f '%04g' 1 36); do
+    [ -f "$THEME/animation-$i.png" ] || { echo "[boot-splash] ERROR: missing animation-$i.png" >&2; exit 1; }
+done
+for i in $(seq -f '%04g' 1 30); do
+    [ -f "$THEME/throbber-$i.png" ] || { echo "[boot-splash] ERROR: missing throbber-$i.png" >&2; exit 1; }
+done
 
 # Theme definition (Plymouth two-step module)
 cat > "$THEME/sai.plymouth" <<'EOF'
@@ -48,7 +46,7 @@ WatermarkHorizontalAlignment=.5
 WatermarkVerticalAlignment=-1
 Transition=none
 TransitionDuration=0.0
-# Navy background fading to black; the blue S mark with a silver star sits in the center
+# Navy background fading to black with the spinner in the center; no logo
 BackgroundStartColor=0x0a1226
 BackgroundEndColor=0x000000
 ProgressBarBackgroundColor=0x142a4d

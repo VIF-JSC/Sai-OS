@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""First-login greeting: a single "Hello" in liquid-glass text.
+
+Shown full screen once per user, on the first login of an installed system, before the
+welcome page (sai-first-run runs it). Any key or click skips to the end. The word is
+drawn as glass: the blurred wallpaper seen through them, slightly magnified (refraction),
+a white rim, a top highlight and a light band that sweeps across.
+
+    sai-hello                          show it (blocks until done, ~5 s)
+    sai-hello --frame T OUT.png W H    render the frame at T seconds to a PNG (no display)
+"""
+import os
+import subprocess
+import sys
+
+import gi
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Pango, PangoCairo  # noqa: E402
+import cairo  # noqa: E402
+
+FONT = "Pacifico"          # soft hand-lettered script (OFL), /usr/share/fonts/truetype/pacifico
+UI_FONT = "Be Vietnam Pro"  # the small hint line stays in the system font
+FALLBACK_WALL = "/usr/share/backgrounds/sai/default.png"
+
+# Timeline (seconds): the wallpaper frosts over, "Hello" fades/rises in, holds while the
+# light sweeps across it, then everything fades out. WORDS can hold extra words shown
+# one after another before FINAL; the greeting uses none.
+FADE_BG, IN, HOLD, OUT = 0.6, 0.9, 1.3, 0.6
+WORDS = []
+FINAL = ("Hello", 0.24, "Regular")
+FINAL_HOLD = 3.0
+WORD_SPAN = IN + HOLD + OUT
+FINAL_START = FADE_BG + len(WORDS) * WORD_SPAN
+END = FINAL_START + IN + FINAL_HOLD + OUT
+
+
+def ease(t):
+    t = min(1.0, max(0.0, t))
+    return 1 - (1 - t) ** 3
+
+
+# ------------------------------------------------------------------ backdrop
+def wallpaper_path():
+    if os.path.isfile(os.environ.get("SAI_HELLO_WALLPAPER", "")):   # for previews/tests
+        return os.environ["SAI_HELLO_WALLPAPER"]
+    try:
+        uri = subprocess.run(
+            ["gsettings", "get", "org.cinnamon.desktop.background", "picture-uri"],
+            capture_output=True, text=True, timeout=2).stdout.strip().strip("'")
+        if uri.startswith("file://") and os.path.isfile(uri[7:]):
+            return uri[7:]
+    except Exception:
+        pass
+    return FALLBACK_WALL
+
+
+# --------------------------------------------------------------------- glass
+# The glass helpers live in sai_glass.py, shared with sai-install-done. It is loaded in
+# the __main__ try block below, so a missing or broken module never blocks the login.
+glass = None
+
+
+def import_glass():
+    """Load sai_glass.py from ../lib/sai next to this script (/usr/lib/sai once installed)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "sai", "sai_glass.py")
+    if not os.path.isfile(path):
+        path = "/usr/lib/sai/sai_glass.py"
+    spec = importlib.util.spec_from_file_location("sai_glass", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_FROSTED = {}
+
+
+def backdrop(cr, frost, sharp, blurred):
+    cr.set_source_surface(sharp, 0, 0)
+    cr.paint()
+    cr.set_source_surface(blurred, 0, 0)
+    cr.paint_with_alpha(frost)
+    cr.set_source_rgba(0.93, 0.96, 1.0, 0.18 * frost)
+    cr.paint()
+
+
+def draw(cr, w, h, t, sharp, blurred):
+    # backdrop: the wallpaper frosts over as the greeting starts, and back at the end.
+    # Fully frosted (most of the time) it is composed once and reused.
+    frost = ease(t / FADE_BG) * (1 - ease((t - (END - OUT)) / OUT))
+    if frost >= 1:
+        key = id(blurred)
+        if key not in _FROSTED:
+            surf = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            backdrop(cairo.Context(surf), 1, sharp, blurred)
+            _FROSTED[key] = surf
+        cr.set_source_surface(_FROSTED[key], 0, 0)
+        cr.paint()
+    else:
+        backdrop(cr, frost, sharp, blurred)
+
+    cx, cy = w / 2, h * 0.46
+    for i, (word, size, weight) in enumerate(WORDS):
+        t0 = FADE_BG + i * WORD_SPAN
+        lt = t - t0
+        if 0 <= lt <= WORD_SPAN:
+            a = ease(lt / IN) * (1 - ease((lt - IN - HOLD) / OUT))
+            rise = (1 - ease(lt / IN)) * h * 0.04
+            glass.glass_text(cr, word, h * size, weight, cx, cy + rise, a,
+                             (lt - IN * 0.6) / (HOLD + IN * 0.4), blurred, w, h, FONT)
+
+    lt = t - FINAL_START
+    if lt >= 0:
+        word, size, weight = FINAL
+        a = ease(lt / IN) * (1 - ease((lt - IN - FINAL_HOLD) / OUT))
+        rise = (1 - ease(lt / IN)) * h * 0.03
+        glass.glass_text(cr, word, h * size, weight, cx, cy + rise, a,
+                         (lt - IN * 0.6) / (FINAL_HOLD * 0.6), blurred, w, h, FONT)
+        hint = a * ease((lt - IN) / 0.8)
+        if hint > 0:
+            layout = PangoCairo.create_layout(cr)
+            desc = Pango.FontDescription.from_string(f"{UI_FONT} Medium")
+            desc.set_absolute_size(h * 0.018 * Pango.SCALE)
+            layout.set_font_description(desc)
+            layout.set_text("Click anywhere to continue", -1)
+            _, lg = layout.get_pixel_extents()
+            cr.move_to(cx - lg.width / 2, cy + h * (size * 0.6 + 0.035))  # below the word
+            cr.set_source_rgba(0.12, 0.2, 0.35, 0.65 * hint)
+            PangoCairo.show_layout(cr, layout)
+
+
+# ----------------------------------------------------------------------- run
+def prewarm(w, h):
+    """Build every word's glass layers up front, so no frame stalls when a word appears."""
+    for word, size, weight in WORDS + [FINAL]:
+        glass.word_layers(word, h * size, weight, w / 2, FONT)
+
+
+def render_frame(t, out, w, h):
+    sharp, blurred = glass.load_backdrops(wallpaper_path(), w, h)
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    draw(cairo.Context(surf), w, h, t, sharp, blurred)
+    surf.write_to_png(out)
+
+
+def show():
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk
+
+    display = Gdk.Display.get_default()
+    if display is None:
+        return
+    mon = display.get_primary_monitor() or display.get_monitor(0)
+    geo = mon.get_geometry()
+    w, h = geo.width, geo.height
+    sharp, blurred = glass.load_backdrops(wallpaper_path(), w, h)
+    prewarm(w, h)
+
+    win = Gtk.Window()
+    win.set_title("Welcome")
+    win.set_decorated(False)
+    win.set_keep_above(True)
+    win.set_skip_taskbar_hint(True)
+    win.move(geo.x, geo.y)
+    win.set_default_size(w, h)
+    area = Gtk.DrawingArea()
+    win.add(area)
+
+    clock = {"start": None}
+
+    def now():
+        return GLib.get_monotonic_time() / 1e6
+
+    def elapsed():
+        return 0.0 if clock["start"] is None else now() - clock["start"]
+
+    def on_draw(_w, cr):
+        draw(cr, w, h, elapsed(), sharp, blurred)
+
+    def tick():
+        if clock["start"] is None:
+            clock["start"] = now()
+        if elapsed() >= END:
+            Gtk.main_quit()
+            return False
+        area.queue_draw()
+        return True
+
+    def skip(*_):  # jump to the closing fade
+        if clock["start"] is not None and elapsed() < END - OUT:
+            clock["start"] = now() - (END - OUT)
+        return True
+
+    area.connect("draw", on_draw)
+    win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.KEY_PRESS_MASK)
+    win.connect("button-press-event", skip)
+    win.connect("key-press-event", skip)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    win.fullscreen()
+    GLib.timeout_add(16, tick)
+    GLib.timeout_add_seconds(int(END) + 10, Gtk.main_quit)   # never hang the login
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+    try:
+        glass = import_glass()
+        if len(sys.argv) == 6 and sys.argv[1] == "--frame":
+            render_frame(float(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
+        else:
+            show()
+    except Exception as e:  # a greeting must never block the first login
+        print(f"sai-hello: {e}", file=sys.stderr)
+        sys.exit(0)

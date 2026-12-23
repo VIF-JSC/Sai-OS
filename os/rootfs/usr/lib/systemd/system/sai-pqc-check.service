@@ -1,0 +1,9 @@
+[Unit]
+Description=Sai Post-Quantum Cryptography Compliance Check
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sai-pqc check
+Nice=10
+IOSchedulingClass=idle

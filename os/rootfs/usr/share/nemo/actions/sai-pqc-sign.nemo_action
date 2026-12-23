@@ -1,0 +1,10 @@
+[Nemo Action]
+Name=Sign with ML-DSA-65 (Sai PQC)
+Name[vi]=Ký số ML-DSA-65 (Sai PQC)
+Comment=Create a post-quantum detached signature (.saipqc.sig)
+Comment[vi]=Tạo chữ ký số hậu lượng tử rời (.saipqc.sig)
+Exec=/usr/bin/sai-pqc-gui --sign %F
+Icon-Name=document-sign
+Selection=s
+Extensions=any;
+EscapeSpaces=false

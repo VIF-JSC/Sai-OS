@@ -17,6 +17,7 @@
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": "",
     "DisableFeedbackCommands": true,
+    "PostQuantumKeyAgreementEnabled": true,
     "EnableTrackingProtection": {
       "Value": true,
       "Cryptomining": true,

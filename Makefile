@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sai — shortcuts for ./saibuild. Pass ISO=/path/to/lmde.iso if you already have it.
-.PHONY: iso release cloud quick unpack provision overlay pack shell inspect test clean clean-all help
+.PHONY: iso release cloud quick unpack provision overlay pack shell inspect deb-desktop test clean clean-all help
 
 iso:            ## Dev build (lz4, fast)
 	sudo ./saibuild all $(ISO)
@@ -31,6 +31,9 @@ shell:          ## Enter the rootfs chroot
 
 inspect:        ## Check the boot branding of the ISO/workspace
 	bash builder/inspect-iso.sh $(ISO)
+
+deb-desktop:    ## Liquid Glass look package for installed machines (dist/; needs a provisioned rootfs)
+	bash builder/pkg-desktop.sh
 
 test:           ## Static tests: shellcheck (if installed) + unittest, no build needed
 	@command -v shellcheck >/dev/null && shellcheck -S warning -x saibuild builder/*.sh os/provision.d/*.sh os/cloud/provision.d/*.sh \

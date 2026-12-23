@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.saios.Pqc1
+Exec=/usr/bin/sai-pqcd
+User=root
+SystemdService=sai-pqcd.service

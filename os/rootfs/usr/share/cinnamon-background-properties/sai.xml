@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!-- Sai wallpapers for Settings > Backgrounds (shown as the "Sai" collection). -->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Sai Glass Light</name>
+    <filename>/usr/share/backgrounds/sai/default.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#EAF4FF</pcolor>
+    <scolor>#DCEEFF</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Sai Mountains</name>
+    <filename>/usr/share/backgrounds/sai/sai-light.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#EAF4FF</pcolor>
+    <scolor>#DCEEFF</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Sai Light Streams</name>
+    <filename>/usr/share/backgrounds/sai/sai-dark.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0A1226</pcolor>
+    <scolor>#0F4FD6</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Sai Light Streams (HD)</name>
+    <filename>/usr/share/backgrounds/sai/sai-wallpaper.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0A1226</pcolor>
+    <scolor>#0F4FD6</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Sai Night Streams</name>
+    <filename>/usr/share/backgrounds/sai/wallpaper2.png</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#0A1226</pcolor>
+    <scolor>#0F4FD6</scolor>
+  </wallpaper>
+</wallpapers>

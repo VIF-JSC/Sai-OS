@@ -1,0 +1,168 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Move one user's own settings to the Liquid Glass look, at login (autostart).
+#
+# Users who logged in before the look changed keep per-user copies of the old defaults:
+# the theme names that sai-theme-apply wrote, and their taskbar pins and clock format in
+# Cinnamon's applet JSON. A value is changed only while it still equals an old Sai (or
+# stock) default, so anything the user chose stays. Reset keys then follow the system
+# defaults; the applet values come from the files new users start with in /etc/skel.
+# The Cinnamenu layout is left alone: an existing user's menu may be customised.
+#
+# It also carries the taskbar's window-count setting across Cinnamon 6.6, which renamed
+# it (number-display → enable-window-count-badges) and drops the old value: on 6.4 each
+# login records the user's value, and on the first 6.6 login it is written back.
+#
+# Each part runs once, recorded by a stamp in ~/.config/sai/; later logins exit early.
+
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="$CONFIG/sai"
+LOOK_STAMP="$STATE/look-migrated"
+BADGE_STAMP="$STATE/window-count-carried"
+BADGE_VALUE="$STATE/number-display"
+GWL_SCHEMA="${SAI_GWL_SCHEMA:-/usr/share/cinnamon/applets/grouped-window-list@cinnamon.org/settings-schema.json}"
+
+[ -f "$LOOK_STAMP" ] && [ -f "$BADGE_STAMP" ] && exit 0
+
+# Autostart can start before Cinnamon has loaded its applets; a reload sent then could
+# race the first load. Wait (bounded) for Cinnamon to report RUNNING (2). With no
+# Cinnamon on the bus the files are simply read when it next starts.
+cinnamon_ready() {
+    local _ state
+    gdbus introspect --session --dest org.Cinnamon --object-path /org/Cinnamon >/dev/null 2>&1 \
+        || return 0
+    for _ in $(seq 1 "${SAI_WAIT_SECONDS:-30}"); do
+        state=$(gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
+            --method org.Cinnamon.GetRunState 2>/dev/null)
+        [ "$state" = "(2,)" ] && return 0
+        sleep 1
+    done
+    return 1
+}
+cinnamon_ready || exit 0    # not stamped: the next login tries again
+
+mkdir -p "$STATE"
+
+if [ ! -f "$LOOK_STAMP" ]; then
+    reset_if_old() {  # reset_if_old <schema> <key> <old values...>
+        local schema="$1" key="$2" current old
+        shift 2
+        current=$(gsettings get "$schema" "$key" 2>/dev/null) || return 0
+        for old in "$@"; do
+            if [ "$current" = "'$old'" ]; then
+                gsettings reset "$schema" "$key"
+                return 0
+            fi
+        done
+    }
+    reset_if_old org.cinnamon.theme name Cinnamon-Delight
+    reset_if_old org.cinnamon.desktop.interface gtk-theme Cinnamon-Delight
+    reset_if_old org.cinnamon.desktop.wm.preferences theme Cinnamon-Delight
+    reset_if_old org.gnome.desktop.interface gtk-theme Cinnamon-Delight
+    reset_if_old org.gnome.desktop.wm.preferences theme Cinnamon-Delight
+fi
+
+python3 - "$CONFIG/cinnamon/spices" /etc/skel/.config/cinnamon/spices "$LOOK_STAMP" \
+    "$BADGE_STAMP" "$BADGE_VALUE" "$GWL_SCHEMA" <<'PY'
+import glob
+import json
+import os
+import subprocess
+import sys
+
+spices, skel, look_stamp, badge_stamp, badge_value, gwl_schema = sys.argv[1:7]
+GWL = "grouped-window-list@cinnamon.org"
+WPS = "wps-office-prometheus.desktop"
+APPS = os.environ.get("SAI_APPS_DIR", "/usr/share/applications")
+OLD_PINS = [
+    ["firefox.desktop", "libreoffice-writer.desktop", "mintinstall.desktop", "cinnamon-settings.desktop"],
+    ["firefox.desktop", "wps-office-prometheus.desktop", "mintinstall.desktop", "cinnamon-settings.desktop"],
+    ["nemo.desktop", "firefox.desktop", "org.gnome.Terminal.desktop"],   # Cinnamon's own default
+]
+
+
+def load(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def cinnamon(method, *args):
+    try:
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.Cinnamon",
+                        "--object-path", "/org/Cinnamon", "--method", "org.Cinnamon." + method, *args],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def save(path, data, key, reload_applet=False):
+    tmp = path + ".sai-tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=4)
+    os.replace(tmp, path)
+    # The panel is already up, so tell Cinnamon over D-Bus. Most applet settings are
+    # reread on updateSetting (what Cinnamon's own settings window sends); the window
+    # list reads its pins only when it loads, so it is reloaded instead.
+    uuid = os.path.basename(os.path.dirname(path))
+    if reload_applet:
+        cinnamon("ReloadXlet", uuid, "APPLET")
+    else:
+        instance = os.path.splitext(os.path.basename(path))[0]
+        cinnamon("updateSetting", uuid, instance, key, json.dumps(data[key]["value"]))
+
+
+def value(data, key):
+    entry = data.get(key)
+    return entry.get("value") if isinstance(entry, dict) else None
+
+
+def touch(path):
+    open(path, "a").close()
+
+
+user_gwl = sorted(glob.glob(os.path.join(spices, GWL, "*.json")))
+
+if not os.path.exists(look_stamp):
+    new_pins = load(os.path.join(skel, GWL, "1.json")) or {}
+    new_clock = load(os.path.join(skel, "calendar@cinnamon.org/7.json")) or {}
+    for path in user_gwl:
+        data = load(path)
+        if data and value(data, "pinned-apps") in OLD_PINS and value(new_pins, "pinned-apps"):
+            pins = list(value(new_pins, "pinned-apps"))
+            # Machines installed with WPS Office have no LibreOffice: keep their office pin.
+            if WPS in value(data, "pinned-apps") and os.path.exists(os.path.join(APPS, WPS)):
+                pins = [WPS if p == "libreoffice-writer.desktop" else p for p in pins]
+            data["pinned-apps"]["value"] = pins
+            save(path, data, "pinned-apps", reload_applet=True)
+    for path in glob.glob(os.path.join(spices, "calendar@cinnamon.org", "*.json")):
+        data = load(path)
+        # The old clock is Cinnamon's stock one: the custom format switched off.
+        if data and value(data, "use-custom-format") is False and "use-custom-format" in new_clock:
+            for key in ("use-custom-format", "custom-format", "custom-tooltip-format"):
+                if key in data and key in new_clock:
+                    data[key]["value"] = new_clock[key]["value"]
+            save(path, data, "use-custom-format")
+    touch(look_stamp)
+
+if not os.path.exists(badge_stamp):
+    schema = load(gwl_schema) or {}
+    if "enable-window-count-badges" in schema:            # Cinnamon 6.6 or later
+        recorded = load(badge_value)
+        if isinstance(recorded, bool):
+            for path in user_gwl:
+                data = load(path)
+                if data and "enable-window-count-badges" in data:
+                    data["enable-window-count-badges"]["value"] = recorded
+                    save(path, data, "enable-window-count-badges")
+        touch(badge_stamp)
+    elif "number-display" in schema:                       # 6.4: remember the user's choice
+        for path in user_gwl:
+            data = load(path)
+            if data and isinstance(value(data, "number-display"), bool):
+                with open(badge_value, "w") as f:
+                    json.dump(value(data, "number-display"), f)
+                break
+PY

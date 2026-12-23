@@ -38,7 +38,7 @@ Sai shifts the operating system paradigm from vendor-dictated cloud ecosystems t
 
 | Domain | Included Features & Capabilities |
 |---|---|
-| **Desktop Experience** | Windows-like Cinnamon desktop, Cinnamenu application launcher, traditional taskbar, Win11-style icons, Bibata cursor, Cinnamon Delight theme. |
+| **Desktop Experience** | Windows-like Cinnamon desktop, Cinnamenu application launcher, traditional taskbar, Win11-style icons, Bibata cursor, Sai Liquid Glass theme (light, with a dark variant). |
 | **Localization & Fonts** | Generated `vi_VN` locale, `Asia/Ho_Chi_Minh` timezone, `Be Vietnam Pro` corporate typography, `fcitx5` + `Lotus` input method (Telex toggle via `` ` `` key). English UI by default (switch to Tiếng Việt anytime in Settings → Languages). |
 | **Productivity Suite** | LibreOffice (opens and saves Word/Excel/PowerPoint formats), Firefox, Flameshot, CopyQ clipboard manager, System Monitor, right-click "New Document" templates (`etc/skel/Templates`). |
 | **Fleet Operations** | `sai-update` orchestrated maintenance, automatic Timeshift snapshot before upgrades for instant rollback, run-once sequential migrations. |
@@ -80,6 +80,7 @@ sudo ./saibuild shell       # Enter the chroot environment for debugging
 sudo ./saibuild quick       # Repack the ISO immediately after overlay edits
 bash builder/inspect-iso.sh # Inspect bootloader branding on the generated ISO
 make test                   # Execute static tests (no root required)
+make deb-desktop            # Desktop-look package for already-installed machines (docs/REBRAND.md)
 ```
 
 ### Build Environment Configuration
@@ -136,8 +137,9 @@ Sai-OS/
 │   ├── provision.d/          # Ordered chroot provisioning scripts (10- to 90-)
 │   └── cloud/                # Cloud-only packages, overlay, and provisioning
 ├── brand/
-│   ├── apply.py              # Generation script for logos, themes, and splash art
-│   ├── logo/                 # Vector brand assets
+│   ├── apply.py              # Wallpapers (logo cropped out) and boot spinner
+│   ├── neutral.py            # Logo-free icons and boot backgrounds
+│   ├── Logo/                 # Logo design source (not shipped in the OS)
 │   └── Wallpaper 4K/         # Branded desktop backgrounds
 ├── tests/                    # Automated regression tests (syntax, pins, configs)
 └── docs/

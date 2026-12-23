@@ -17,6 +17,10 @@ BASE_ISO_URL="https://mirrors.kernel.org/linuxmint/debian/${BASE_ISO_FILE}"
 # Example for Vietnam: APT_MIRROR=http://mirror.bizflycloud.vn/debian
 APT_MIRROR="${APT_MIRROR:-}"
 
+# --- Optional components ---
+SAI_PQC_DEB_DIR="${SAI_PQC_DEB_DIR:-}"   # optional directory containing sai-pqc-*.deb packages
+SAI_PQC_DEB_URL="${SAI_PQC_DEB_URL:-}"   # optional URL to download sai-pqc .deb at build time
+
 # --- Working directories ---
 WORK="${WORK:-./build}"
 ISO_TREE="$WORK/iso-tree"            # ISO contents being edited
