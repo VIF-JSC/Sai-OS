@@ -1,14 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Open the welcome page in Firefox exactly once, on each user's first login.
+# Each user's first login: the full-screen liquid-glass "Hello"
+# greeting (installed system only), then the welcome page in Firefox — exactly once.
 # Stay silent in install mode (booted with sai.install=1) so the installer is not
-# covered. Users can reopen it from the menu or the Desktop icon.
+# covered. Users can reopen the welcome page from the menu or the Desktop icon.
 grep -qw 'sai.install=1' /proc/cmdline 2>/dev/null && exit 0
 STAMP="$HOME/.config/sai-welcome-seen"
 [ -f "$STAMP" ] && exit 0
+mkdir -p "$HOME/.config"
+touch "$STAMP"
+
+# Greeting: not in the live session (boot=live), only after installation. It never
+# fails the login: sai-hello exits 0 on any error and quits on its own after ~5 s.
+if ! grep -qE '(^| )boot=(live|casper)( |$)' /proc/cmdline 2>/dev/null && \
+   [ -x /usr/bin/sai-hello ]; then
+    /usr/bin/sai-hello || true
+fi
+
 PAGE=/usr/share/sai/welcome/index.html
 [ -f "$PAGE" ] || exit 0
 command -v firefox >/dev/null || exit 0
-mkdir -p "$HOME/.config"
-touch "$STAMP"
 exec firefox --new-window "file://$PAGE"

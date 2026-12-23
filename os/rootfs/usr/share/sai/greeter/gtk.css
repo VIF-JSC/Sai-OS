@@ -1,0 +1,39 @@
+/* Sai login screen: user-priority CSS for slick-greeter.
+ * 20-appearance.sh installs this as ~lightdm/.config/gtk-3.0/gtk.css. GTK loads that file
+ * at USER priority, above the greeter's inline rules and the Sai-Liquid-Glass-Dark theme.
+ * Do not set padding on entries: the greeter positions the arrow inside the password
+ * entry with its own padding, and a padding rule here breaks it. */
+
+/* Top bar labels. The greeter paints the bar itself (blurred wallpaper under 55 %
+ * near-black) and ignores CSS backgrounds there, so the band behind it is darkened in
+ * greeter.png instead (greeter_variant() in brand/apply.py). The shadow keeps the labels
+ * readable where a screen's crop leaves the band out, e.g. ultrawide monitors. */
+menubar.lightdm > menuitem,
+menubar.lightdm > menuitem label {
+    color: #F8FAFC;
+    text-shadow: 0 1px 2px rgba(2, 6, 23, 0.85);
+}
+menubar.lightdm > menuitem:hover {
+    background-color: rgba(248, 250, 252, 0.16);
+    border-radius: 8px;
+}
+
+/* Password entry: Sai focus ring instead of the theme's */
+entry.lightdm {
+    border-radius: 10px;
+}
+entry.lightdm:focus {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.45);
+}
+
+/* User names. Users other than the selected one are listed outside the card, straight on
+ * the wallpaper, and the greeter forces every name white (at application priority, which
+ * this file outranks). GTK gives the two kinds of name the same CSS path, so both get a
+ * chip in the card's own slate: outside the card it keeps white text above 4.5:1 on any
+ * part of the wallpaper, inside it barely shows. */
+grid > grid > label {
+    background-color: rgba(51, 65, 85, 0.9);
+    border-radius: 8px;
+    padding: 0 10px;
+}

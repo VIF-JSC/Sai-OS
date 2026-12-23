@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Installation-complete window: a liquid-glass panel over the wallpaper.
+
+The live installer runs it (as root, on the live session's display) when the install has
+finished, in place of its stock "Installation finished" question. It shows a green glass
+check, the name in glass text, two lines of text and "Later" / "Restart now" buttons.
+
+    sai-install-done [--title SaiOS] [--lang vi_VN]
+        exit 10 = restart now (also Enter), 11 = later (also Esc).
+        Any other status (2 on any error) tells the installer to show its stock dialog.
+    sai-install-done --frame OUT.png W H [--title SaiOS] [--lang vi]
+        render the window to a PNG without a display (previews and tests).
+
+The language comes from --lang (the installer passes the language chosen for the install),
+else from LANGUAGE / LC_ALL / LC_MESSAGES / LANG.
+"""
+import os
+import sys
+
+RESTART, LATER, FAILED = 10, 11, 2
+# ../share/backgrounds/sai next to this script: /usr/share/backgrounds/sai once installed
+WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "share",
+                         "backgrounds", "sai", "default.png")
+FONT = "Be Vietnam Pro"
+
+STRINGS = {
+    "en": {
+        "done": "Installation complete. Restart to start using your computer.",
+        "media": "Remove the installation media when the screen goes dark.",
+        "later": "Later",
+        "restart": "Restart now",
+    },
+    "vi": {
+        "done": "Cài đặt hoàn tất. Khởi động lại để bắt đầu sử dụng máy tính.",
+        "media": "Hãy rút phương tiện cài đặt ra khi màn hình tối đi.",
+        "later": "Để sau",
+        "restart": "Khởi động lại ngay",
+    },
+}
+
+
+def pick_language(lang):
+    if not lang:
+        for var in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+            if os.environ.get(var):
+                lang = os.environ[var].split(":")[0]
+                break
+    return "vi" if (lang or "").lower().startswith("vi") else "en"
+
+
+def parse_args(argv):
+    opts = {"title": "SaiOS", "lang": None, "frame": None}
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--title" and i + 1 < len(argv):
+            opts["title"], i = argv[i + 1], i + 2
+        elif arg == "--lang" and i + 1 < len(argv):
+            opts["lang"], i = argv[i + 1], i + 2
+        elif arg == "--frame" and i + 3 < len(argv):
+            opts["frame"], i = (argv[i + 1], int(argv[i + 2]), int(argv[i + 3])), i + 4
+        else:
+            raise ValueError(f"unknown argument: {arg}")
+    return opts
+
+
+def import_glass():
+    """Load sai_glass.py from ../lib/sai next to this script (/usr/lib/sai once installed)."""
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib", "sai", "sai_glass.py")
+    if not os.path.isfile(path):
+        path = "/usr/lib/sai/sai_glass.py"
+    spec = importlib.util.spec_from_file_location("sai_glass", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Scene:
+    """Geometry of the window, laid out on a 1920×1080 grid and scaled to fit W×H."""
+
+    def __init__(self, glass, w, h, title, text):
+        from gi.repository import Pango, PangoCairo
+        import cairo
+        self.glass, self.cairo, self.Pango, self.PangoCairo = glass, cairo, Pango, PangoCairo
+        self.w, self.h, self.title, self.text = w, h, title, text
+        self.s = s = min(w / 1920, h / 1080)
+        self.ox, self.oy = (w - 1920 * s) / 2, (h - 1080 * s) / 2
+        self.panel = (self.x(430), self.y(170), 1060 * s, 730 * s, 34 * s)
+        self.lens = (self.x(960), self.y(352), 70 * s)
+        # buttons grow to fit longer (Vietnamese) labels
+        pad = 44 * s
+        later_w = max(150 * s, self.text_width(text["later"], 16 * s, "SemiBold") + 2 * pad)
+        restart_w = max(212 * s, self.text_width(text["restart"], 16 * s, "SemiBold") + 2 * pad)
+        by, bh = self.y(806), 52 * s
+        self.later = (self.x(490), by, later_w, bh)
+        self.restart = (self.x(1430) - restart_w, by, restart_w, bh)
+
+    def x(self, v):
+        return self.ox + v * self.s
+
+    def y(self, v):
+        return self.oy + v * self.s
+
+    def layout(self, cr, text, px, weight):
+        lay = self.PangoCairo.create_layout(cr)
+        desc = self.Pango.FontDescription.from_string(f"{FONT} {weight}")
+        desc.set_absolute_size(px * self.Pango.SCALE)
+        lay.set_font_description(desc)
+        lay.set_text(text, -1)
+        return lay
+
+    def text_width(self, text, px, weight):
+        probe = self.cairo.Context(self.cairo.ImageSurface(self.cairo.FORMAT_A8, 1, 1))
+        return self.layout(probe, text, px, weight).get_pixel_extents()[1].width
+
+    def label(self, cr, text, cx, cy, px, weight, rgba):
+        lay = self.layout(cr, text, px, weight)
+        _, lg = lay.get_pixel_extents()
+        cr.move_to(cx - lg.width / 2, cy - lg.height / 2)
+        cr.set_source_rgba(*rgba)
+        self.PangoCairo.show_layout(cr, lay)
+
+    def render(self, wallpaper, button_labels):
+        """The whole window as one image. The live window draws the buttons' labels,
+        focus and hover with real GTK buttons on top, so it passes button_labels=False."""
+        cairo, glass, s = self.cairo, self.glass, self.s
+        sharp, blurred = glass.load_backdrops(wallpaper, self.w, self.h)
+        surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.w, self.h)
+        cr = cairo.Context(surf)
+        cr.set_source_surface(sharp, 0, 0)
+        cr.paint()
+
+        px, py, pw, ph, pr = self.panel
+        glass.glass_panel(cr, px, py, pw, ph, pr, blurred, band=56 * s,
+                          shadow=(0, 30 * s, 50 * s, 0.22))
+        behind = glass.frosted(surf, 8)   # what the lens and buttons see: the panel
+
+        lx, ly, lr = self.lens
+        glass.glass_lens(cr, lx, ly, lr, behind, shadow=(0, 14 * s, 22 * s, 0.24))
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        for width, rgba in ((14, (0.05, 0.45, 0.20, 0.10)), (10, (0.05, 0.45, 0.20, 0.18)),
+                            (7.5, (1, 1, 1, 1))):
+            cr.new_path()
+            cr.move_to(lx - 26 * s, ly + 2 * s)
+            cr.line_to(lx - 7 * s, ly + 21 * s)
+            cr.line_to(lx + 28 * s, ly - 18 * s)
+            cr.set_line_width(width * s)
+            cr.set_source_rgba(*rgba)
+            cr.stroke()
+
+        word_blur = glass.frosted(surf, 16)
+        glass.glass_text(cr, self.title, 132 * s, "ExtraBold", self.w / 2, self.y(540), 1.0, 0.62,
+                         word_blur, self.w, self.h, FONT)
+        self.label(cr, self.text["done"], self.w / 2, self.y(668), 20 * s, "Medium",
+                   (0.10, 0.15, 0.28, 0.95))
+        self.label(cr, self.text["media"], self.w / 2, self.y(702), 16 * s, "Regular",
+                   (0.16, 0.22, 0.36, 0.92))
+
+        bx, by, bw, bh = self.later
+        glass.glass_panel(cr, bx, by, bw, bh, bh / 2, behind, tint=(1, 1, 1), tint_a=0.12,
+                          lift=0.30, falloff=0.7, band=18 * s, refract=0.04,
+                          shadow=(0, 8 * s, 12 * s, 0.14), gloss=0.45)
+        rx, ry, rw, rh = self.restart
+        # deep enough blue that the white label keeps 4.5:1 under the gloss
+        glass.glass_panel(cr, rx, ry, rw, rh, rh / 2, behind, tint=(0.06, 0.27, 0.80),
+                          tint_a=0.92, lift=0.05, falloff=0.7, band=20 * s, refract=0.04,
+                          shadow=(0, 10 * s, 16 * s, 0.28), gloss=0.30)
+        if button_labels:
+            self.label(cr, self.text["later"], bx + bw / 2, by + bh / 2, 16 * s, "SemiBold",
+                       (0.07, 0.13, 0.25, 1))
+            self.label(cr, self.text["restart"], rx + rw / 2, ry + rh / 2, 16 * s, "SemiBold",
+                       (1, 1, 1, 1))
+        return surf
+
+
+BUTTON_CSS = """
+button.sai-glass {
+    background: none; border: none; box-shadow: none; text-shadow: none;
+    border-radius: 999px; padding: 0; min-height: 0; min-width: 0;
+    font-family: "%(font)s"; font-weight: 600; font-size: %(px).1fpx;
+    outline-style: none;
+}
+button.sai-glass:hover { background-color: rgba(255, 255, 255, 0.16); }
+button.sai-glass:active { background-color: rgba(15, 23, 42, 0.10); }
+button.sai-glass:focus {
+    outline-style: solid; outline-width: 2px; outline-offset: 3px;
+    outline-color: #2563EB; -gtk-outline-radius: 999px;
+}
+button.sai-later label { color: #13213F; }
+button.sai-restart label { color: #FFFFFF; }
+"""
+
+
+def show(scene_for):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk
+
+    display = Gdk.Display.get_default()
+    if display is None:
+        raise RuntimeError("no display")
+    mon = display.get_primary_monitor() or display.get_monitor(0)
+    geo = mon.get_geometry()
+    scene = scene_for(geo.width, geo.height)
+    image = scene.render(WALLPAPER, button_labels=False)
+    # Closing the window any other way = later. Buttons only count once the window has
+    # been up for a moment, so an Enter typed into another app cannot restart the PC.
+    result = {"code": LATER, "armed": False}
+
+    css = Gtk.CssProvider()
+    css.load_from_data((BUTTON_CSS % {"font": FONT, "px": 16 * scene.s}).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+    win = Gtk.Window(title=scene.title)
+    win.set_decorated(False)
+    win.set_keep_above(True)
+    win.move(geo.x, geo.y)
+    win.set_default_size(geo.width, geo.height)
+    overlay = Gtk.Overlay()
+    area = Gtk.DrawingArea()
+
+    def on_draw(_widget, cr):
+        cr.set_source_surface(image, 0, 0)
+        cr.paint()
+
+    area.connect("draw", on_draw)
+    overlay.add(area)
+    fixed = Gtk.Fixed()
+    buttons = {}
+    for key, box, code in (("later", scene.later, LATER), ("restart", scene.restart, RESTART)):
+        button = Gtk.Button(label=scene.text[key])
+        button.get_style_context().add_class("sai-glass")
+        button.get_style_context().add_class(f"sai-{key}")
+        button.set_size_request(round(box[2]), round(box[3]))
+        button.connect("clicked", lambda _b, c=code: result["armed"] and finish(c))
+        fixed.put(button, round(box[0]), round(box[1]))
+        buttons[key] = button
+    overlay.add_overlay(fixed)
+    win.add(overlay)
+
+    def finish(code):
+        result["code"] = code
+        Gtk.main_quit()
+
+    def on_key(_widget, event):
+        if event.keyval == Gdk.KEY_Escape:
+            finish(LATER)
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
+    win.connect("delete-event", lambda *_: finish(LATER) or True)
+    restart = buttons["restart"]
+    restart.set_can_default(True)
+    win.set_default(restart)        # Enter restarts unless "Later" has the focus
+    index = next((i for i in range(display.get_n_monitors()) if display.get_monitor(i) == mon), 0)
+    win.fullscreen_on_monitor(win.get_screen(), index)
+
+    def arm():
+        result["armed"] = True
+        return False
+
+    win.connect("map-event", lambda *_: GLib.timeout_add(700, arm) and False)
+    win.show_all()
+    restart.grab_focus()
+    Gtk.main()
+    return result["code"]
+
+
+def main(argv):
+    sys.dont_write_bytecode = True     # runs as root: leave no __pycache__ in /usr/lib/sai
+    try:
+        opts = parse_args(argv)
+        text = STRINGS[pick_language(opts["lang"])]
+        glass = import_glass()
+
+        def scene_for(w, h):
+            return Scene(glass, w, h, opts["title"], text)
+
+        if opts["frame"]:
+            out, w, h = opts["frame"]
+            scene_for(w, h).render(WALLPAPER, True).write_to_png(out)
+            return 0
+        return show(scene_for)
+    except SystemExit:
+        raise
+    except BaseException as e:   # the installer falls back to its stock dialog
+        print(f"sai-install-done: {e!r}", file=sys.stderr)
+        return FAILED
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

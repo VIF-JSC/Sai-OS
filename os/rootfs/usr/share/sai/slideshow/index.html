@@ -1,171 +1,383 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Icons: Lucide v1.94.0, ISC License, (c) Lucide Contributors; portions (c) Cole Bemis (Feather, MIT). See CREDITS.md. -->
 <meta charset="UTF-8">
-<title>Sai</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing</title>
 <style>
     :root {
-        --brand: #0F4FD6;
-        --brand-deep: #0A2C66;
-        --ink: #1e2936;
-        --muted: #5b6b7c;
-        --paper: #f4f7fb;
-        --card: #ffffff;
+        --sai-ink: #0F172A;
+        --sai-ink-muted: #475569;
+        --sai-primary: #0F4FD6;
+        --sai-focus: #2563EB;
+        --sai-glass: rgba(248, 252, 255, .93);
+        --sai-hairline: rgba(255, 255, 255, .9);
+        --sai-tint: #EAF2FF;
+        --sai-tint-border: #C7DBFB;
+        --sai-track: #DCE8FB;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
+    html, body { width: 100%; height: 100%; }
     body {
         font-family: 'Be Vietnam Pro', 'Ubuntu', sans-serif;
-        background: var(--paper);
-        color: var(--ink);
+        color: var(--sai-ink);
+        background:
+            radial-gradient(70% 80% at 80% 20%, rgba(191, 219, 254, .6), transparent 70%),
+            linear-gradient(160deg, #F7FAFF 0%, #EEF5FF 60%, #E6F0FF 100%);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
     }
 
-    .deck { position: relative; width: 100%; height: 100%; }
-    .card {
+    .stage {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+        gap: clamp(20px, 4vw, 48px);
+        align-items: center;
+        padding: clamp(16px, 4vh, 40px) clamp(20px, 5vw, 56px) 8px;
+    }
+
+    /* Slides (left column) */
+    .slides { position: relative; height: 100%; min-height: 0; }
+    .slide {
         position: absolute;
         inset: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        padding: 40px 56px 56px;
         opacity: 0;
-        transition: opacity .5s ease;
+        transition: opacity .45s ease;
         pointer-events: none;
     }
-    .card.on { opacity: 1; pointer-events: auto; }
-
+    .slide.on { opacity: 1; pointer-events: auto; }
     .kicker {
-        display: inline-block;
         align-self: flex-start;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: .12em;
-        text-transform: uppercase;
-        color: var(--brand);
-        border: 1px solid var(--brand);
+        padding: 3px 11px;
         border-radius: 999px;
-        padding: 4px 12px;
-        margin-bottom: 16px;
+        background: var(--sai-tint);
+        border: 1px solid var(--sai-tint-border);
+        color: var(--sai-primary);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        margin-bottom: clamp(8px, 2vh, 14px);
     }
-    h1 { font-size: 30px; line-height: 1.2; margin-bottom: 10px; }
-    h1 em { font-style: normal; color: var(--brand); }
-    .lead { font-size: 15px; color: var(--muted); line-height: 1.55; max-width: 520px; }
-
-    .points { margin-top: 22px; display: grid; gap: 10px; max-width: 540px; }
-    .point {
-        background: var(--card);
-        border: 1px solid #e2e8f1;
-        border-left: 4px solid var(--brand);
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 13.5px;
+    h1 { font-size: clamp(20px, 3.4vw, 30px); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+    h1 em { display: block; font-style: normal; color: var(--sai-primary); }
+    .lead {
+        margin-top: clamp(6px, 1.4vh, 10px);
+        font-size: clamp(12px, 1.5vw, 14px);
+        line-height: 1.5;
+        font-weight: 500;
+        color: var(--sai-ink-muted);
+        max-width: 560px;
+    }
+    .rows { margin-top: clamp(10px, 2.4vh, 18px); display: grid; gap: clamp(6px, 1.4vh, 10px); max-width: 560px; }
+    .row {
+        padding: clamp(7px, 1.5vh, 10px) 14px;
+        border-radius: 10px;
+        background: var(--sai-glass);
+        border: 1px solid var(--sai-hairline);
+        border-left: 3px solid var(--sai-primary);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 18px rgba(30, 64, 175, .06);
+        font-size: clamp(11.5px, 1.4vw, 13px);
         line-height: 1.45;
+        font-weight: 500;
     }
-    .point b { color: var(--brand); }
+    .row:nth-child(2) { border-left-color: #1D6FE0; }
+    .row:nth-child(3) { border-left-color: #0E7FC0; }
+    .row b { font-weight: 700; }
 
-    .dots {
-        position: absolute;
-        bottom: 18px;
-        left: 0; right: 0;
+    /* Progress card (right column) */
+    .progress {
         display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 6px;
+        padding: clamp(18px, 5vh, 40px) 20px;
+        border-radius: 18px;
+        background: var(--sai-glass);
+        border: 1px solid var(--sai-hairline);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, .95),
+            0 1px 2px rgba(15, 23, 42, .04),
+            0 12px 32px rgba(30, 64, 175, .10);
+        backdrop-filter: blur(22px) saturate(180%);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
     }
-    .dots i {
-        width: 8px; height: 8px;
-        border-radius: 50%;
-        background: #c3cedd;
-        transition: background .3s, transform .3s;
+    .ring { position: relative; width: clamp(92px, 22vh, 128px); aspect-ratio: 1; margin-bottom: 10px; }
+    .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 9; }
+    .ring .track { stroke: var(--sai-track); }
+    .ring .arc {
+        stroke: var(--sai-focus);
+        stroke-linecap: round;
+        stroke-dasharray: 289.03;
+        stroke-dashoffset: 289.03;
+        transition: stroke-dashoffset .6s ease;
     }
-    .dots i.on { background: var(--brand); transform: scale(1.25); }
-
-    .brand-mark {
+    .ring .pct {
         position: absolute;
-        top: 22px; right: 28px;
-        font-size: 13px;
-        font-weight: 800;
-        letter-spacing: .08em;
-        color: var(--brand);
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: clamp(18px, 4.6vh, 26px);
+        font-weight: 700;
+    }
+    .waiting .ring svg { animation: spin 1.2s linear infinite; }
+    .waiting .ring .arc { stroke-dashoffset: 216.77; transition: none; }
+    .waiting .ring .pct { visibility: hidden; }
+    @keyframes spin { to { transform: rotate(270deg); } }
+    .pulsing::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%);
+        transform: translateX(-100%);
+        animation: shimmer 1.6s ease-in-out infinite;
+        pointer-events: none;
+    }
+    @keyframes shimmer { to { transform: translateX(100%); } }
+    .status { font-size: clamp(13px, 1.6vw, 15px); font-weight: 600; min-height: 1.4em; }
+    .eta { font-size: 12.5px; font-weight: 500; color: var(--sai-ink-muted); min-height: 1.4em; }
+
+    /* Footer */
+    .nav {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px clamp(20px, 5vw, 56px) clamp(10px, 2.4vh, 16px);
+        border-top: 1px solid rgba(15, 23, 42, .08);
+        background: rgba(255, 255, 255, .55);
+    }
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        padding: 6px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    button:focus-visible { outline: 2px solid var(--sai-focus); outline-offset: 2px; }
+    .prev { background: rgba(255, 255, 255, .9); color: var(--sai-ink); border: 1px solid #CBD5E1; }
+    .next { background: var(--sai-primary); color: #FFFFFF; border: 1px solid var(--sai-primary); }
+    .dots { display: flex; gap: 7px; }
+    .dots button {
+        width: 7px; height: 7px; padding: 0; border: none; border-radius: 999px;
+        background: #C3D0E4;
+        transition: width .25s ease, background .25s ease;
+    }
+    .dots button.on { width: 20px; background: var(--sai-primary); }
+
+    /* Narrow views: stack, with a compact horizontal progress card. live-installer's window
+     * is fixed at 752 px wide (the slideshow gets about 752x448 on every screen), so the
+     * breakpoint stays below that and the installer keeps the two-column layout. The stage
+     * scrolls so content never ends up under the footer. */
+    @media (max-width: 699px) {
+        .stage { grid-template-columns: 1fr; align-items: start; overflow-y: auto; }
+        .slides { height: auto; display: grid; }
+        .slide { position: relative; inset: auto; grid-area: 1 / 1; }
+        .progress { order: -1; flex-direction: row; gap: 16px; justify-content: flex-start; text-align: left; padding: 12px 16px; }
+        .ring { width: 72px; margin: 0; }
+        .ring .pct { font-size: 16px; }
     }
 </style>
 </head>
 <body>
-<div class="deck">
+<main class="stage">
+    <div class="slides" aria-live="off">
+        <section class="slide on">
+            <span class="kicker">Installing</span>
+            <h1>Your computer is <em>being set up</em></h1>
+            <p class="lead">An office operating system built on Debian 13 (LMDE 7), with post-quantum TLS &amp; SSH and a familiar Liquid Glass desktop.</p>
+            <div class="rows">
+                <div class="row"><b>Ready out of the box</b> — WPS Office, Firefox and daily updates come preconfigured.</div>
+                <div class="row"><b>Vietnamese &amp; English</b> — Telex typing works at first login; switch the display language anytime.</div>
+                <div class="row"><b>Post-quantum ready</b> — OpenSSL and SSH prefer the ML-KEM-768 hybrid key exchange.</div>
+            </div>
+        </section>
 
-    <section class="card on">
-        <span class="kicker">Installing</span>
-        <h1>Your computer is being set up with <em>Sai</em></h1>
-        <p class="lead">Sai is an operating system for office work,
-            built on Debian (LMDE). While you wait, the next slides show what
-            comes ready out of the box.</p>
-        <div class="points">
-            <div class="point">Ready the moment it's installed — apps and settings come preconfigured.</div>
-            <div class="point">A familiar, Windows-like desktop. Vietnamese fully preinstalled — switch anytime.</div>
+        <section class="slide">
+            <span class="kicker">Work</span>
+            <h1>Office tools, <em>included</em></h1>
+            <p class="lead">Nothing to install before your first day of work.</p>
+            <div class="rows">
+                <div class="row"><b>WPS Office</b> — documents, spreadsheets and presentations; opens Word, Excel and PowerPoint files well.</div>
+                <div class="row"><b>Firefox</b> — the web browser, set as the default.</div>
+                <div class="row"><b>Flameshot</b> screenshots (Print Screen) and the <b>CopyQ</b> clipboard manager.</div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <span class="kicker">Tiếng Việt</span>
+            <h1>Vietnamese typing, <em>ready at login</em></h1>
+            <p class="lead">The input method is preinstalled and enabled (Telex), with nothing to set up.</p>
+            <div class="rows">
+                <div class="row">Press the <b>`</b> key (left of 1) to toggle Vietnamese typing in any app.</div>
+                <div class="row">Prefer a Vietnamese interface? Menu → <b>Languages</b> → <b>Tiếng Việt</b>; everything is preinstalled.</div>
+                <div class="row">English stays the default display language until you change it.</div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <span class="kicker">Maintenance</span>
+            <h1>Updates itself, <em>hands off</em></h1>
+            <p class="lead">The system receives software and configuration updates automatically every day.</p>
+            <div class="rows">
+                <div class="row">Updates run in the background and never interrupt your work.</div>
+                <div class="row">Your IT team manages the settings centrally.</div>
+                <div class="row">Something wrong? Contact the IT team; there is no need to fix things yourself.</div>
+            </div>
+        </section>
+    </div>
+
+    <section class="progress waiting" aria-live="polite">
+        <div class="ring">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="track" cx="50" cy="50" r="46"/>
+                <circle class="arc" cx="50" cy="50" r="46"/>
+            </svg>
+            <div class="pct">0%</div>
+        </div>
+        <div>
+            <div class="status">Preparing…</div>
+            <div class="eta"></div>
         </div>
     </section>
+</main>
 
-    <section class="card">
-        <span class="kicker">Work</span>
-        <h1>Office tools, <em>included</em></h1>
-        <p class="lead">Nothing to install before your first day of work.</p>
-        <div class="points">
-            <div class="point"><b>WPS Office</b> — documents, spreadsheets, presentations; opens Word/Excel/PowerPoint files well.</div>
-            <div class="point"><b>Firefox</b> — web browser.</div>
-            <div class="point"><b>Flameshot</b> screenshots (Print Screen) · <b>CopyQ</b> clipboard manager.</div>
-        </div>
-    </section>
+<nav class="nav">
+    <button class="prev" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Previous</button>
+    <div class="dots"></div>
+    <button class="next" type="button">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+</nav>
 
-    <section class="card">
-        <span class="kicker">Tiếng Việt</span>
-        <h1>Vietnamese typing, <em>ready at login</em></h1>
-        <p class="lead">The input method is preinstalled and enabled (Telex) — no setup needed.</p>
-        <div class="points">
-            <div class="point">Press the <b>`</b> key (left of 1) to toggle Vietnamese typing.</div>
-            <div class="point">Prefer a Vietnamese interface? Menu → Languages → Tiếng Việt — everything is preinstalled.</div>
-        </div>
-    </section>
+<!-- Progress model: no DOM access, so tests can replay the installer's calls through it. -->
+<script id="sai-progress-model">
+(function (root) {
+    // The installer restarts its percentage in every stage; map each stage into one
+    // overall range so the total only ever rises.
+    var RANGES = { prep: [0, 5], copy: [5, 80], finish: [80, 100] };
 
-    <section class="card">
-        <span class="kicker">Maintenance</span>
-        <h1>Updates itself — <em>hands off</em></h1>
-        <p class="lead">The system receives software and configuration updates automatically every day.</p>
-        <div class="points">
-            <div class="point">Updates run in the background and never interrupt your work.</div>
-            <div class="point">Something wrong? Contact the IT team — no need to fix things yourself.</div>
-        </div>
-    </section>
+    // The installer opens the page as index.html#locale=<language>; its own status
+    // messages arrive translated, so translate the few strings the page adds.
+    var TEXT = {
+        en: { finishing: "Finishing…", lessThanMinute: "Less than a minute left",
+              minutes: function (n) { return "About " + n + " minutes left"; } },
+        vi: { finishing: "Đang hoàn tất…", lessThanMinute: "Còn chưa đến một phút",
+              minutes: function (n) { return "Còn khoảng " + n + " phút"; } }
+    };
+    root.saiText = function (locale) {
+        return /^vi\b|^vi_/.test(String(locale || "")) ? TEXT.vi : TEXT.en;
+    };
 
-</div>
-<div class="dots"></div>
-<div class="brand-mark">Sai</div>
+    root.saiProgressModel = function (locale) {
+        var t = root.saiText(locale);
+        var total = 0;
+        var copyStart = null;
+        return function update(stage, percentage, pulse, done, message, now) {
+            var range = RANGES[stage] || RANGES.prep;
+            var p = Math.max(0, Math.min(100, Number(percentage) || 0));
+            now = typeof now === "number" ? now : Date.now();
+            var target = done ? 100 : range[0] + (range[1] - range[0]) * p / 100;
+            if (target > total) total = target;
+
+            var eta = "";
+            if (stage === "copy" && !done) {
+                if (copyStart === null) copyStart = now;
+                var f = p / 100;
+                if (f >= 0.05 && f < 1) {
+                    var left = (now - copyStart) / 1000 * (1 - f) / f;
+                    eta = left < 60 ? t.lessThanMinute : t.minutes(Math.round(left / 60));
+                }
+            }
+            return {
+                total: total,
+                status: done ? t.finishing : String(message || ""),
+                eta: eta,
+                pulse: !!pulse && !done
+            };
+        };
+    };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
 
 <script>
 (function () {
-    var cards = document.querySelectorAll('.card');
-    var dotsBox = document.querySelector('.dots');
-    var at = 0;
+    // Progress card. The installer calls window.saiProgress(); its strings only ever go
+    // through textContent.
+    var card = document.querySelector(".progress");
+    var arc = document.querySelector(".ring .arc");
+    var pct = document.querySelector(".ring .pct");
+    var status = document.querySelector(".status");
+    var eta = document.querySelector(".eta");
+    var CIRC = 289.03;
+    var locale = (/[#&]locale=([A-Za-z_@.-]+)/.exec(location.hash) || [])[1];
+    var update = window.saiProgressModel(locale);
+    if (window.saiText(locale) !== window.saiText("en")) {
+        document.documentElement.lang = "vi";
+        status.textContent = "Đang chuẩn bị…";
+    }
 
-    cards.forEach(function (_, i) {
-        var d = document.createElement('i');
-        if (i === 0) d.className = 'on';
+    window.saiProgress = function (stage, percentage, pulse, done, message) {
+        var s = update(stage, percentage, pulse, done, message);
+        card.classList.remove("waiting");
+        card.classList.toggle("pulsing", s.pulse);
+        arc.style.strokeDashoffset = String(CIRC * (1 - s.total / 100));
+        pct.textContent = Math.floor(s.total) + "%";
+        status.textContent = s.status;
+        eta.textContent = s.eta;
+    };
+
+    // Slides: Previous/Next, dots, arrow keys, and auto-advance every 12 s.
+    var slides = document.querySelectorAll(".slide");
+    var dotsBox = document.querySelector(".dots");
+    var at = 0;
+    var timer = null;
+
+    slides.forEach(function (_, i) {
+        var d = document.createElement("button");
+        d.type = "button";
+        d.setAttribute("aria-label", "Slide " + (i + 1));
+        if (i === 0) d.className = "on";
+        d.addEventListener("click", function () { go(i); });
         dotsBox.appendChild(d);
     });
     var dots = dotsBox.children;
 
     function show(n) {
-        cards[at].classList.remove('on');
-        dots[at].classList.remove('on');
-        at = (n + cards.length) % cards.length;
-        cards[at].classList.add('on');
-        dots[at].classList.add('on');
+        slides[at].classList.remove("on");
+        dots[at].classList.remove("on");
+        at = (n + slides.length) % slides.length;
+        slides[at].classList.add("on");
+        dots[at].classList.add("on");
     }
-
-    var timer = setInterval(function () { show(at + 1); }, 8000);
-    document.addEventListener('click', function () {
+    function restart() {
         clearInterval(timer);
-        show(at + 1);
-        timer = setInterval(function () { show(at + 1); }, 8000);
+        timer = setInterval(function () { show(at + 1); }, 12000);
+    }
+    function go(n) { show(n); restart(); }
+
+    document.querySelector(".prev").addEventListener("click", function () { go(at - 1); });
+    document.querySelector(".next").addEventListener("click", function () { go(at + 1); });
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft") go(at - 1);
+        else if (e.key === "ArrowRight") go(at + 1);
     });
+    restart();
 })();
 </script>
 </body>

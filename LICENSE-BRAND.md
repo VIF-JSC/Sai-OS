@@ -7,10 +7,10 @@ system, configuration, documentation) is released under **GNU GPL-3.0-or-later**
 That license does **not** cover the Sai brand identity:
 
 - The names **Sai** / **SAI OS**, the wordmark, the S-and-star logo and their variants
-- Wallpapers, boot menu backgrounds, the Plymouth watermark, the ASCII logo
+- Wallpapers and boot menu backgrounds
 - Every file under `brand/`, `os/rootfs/usr/share/backgrounds/sai/`,
   `os/rootfs/usr/share/pixmaps/sai-*`, `os/rootfs/usr/share/icons/**/sai-logo*`,
-  `os/rootfs/usr/share/sai/ascii-logo*`, `os/rootfs/usr/share/sai/icon-overrides/`
+  `os/rootfs/usr/share/sai/icon-overrides/`
 
 These assets are **copyright and trademarks of the Sai project, all rights reserved**.
 You may download, build and use the unmodified Sai ISO. If you fork this repository to

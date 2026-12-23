@@ -1,0 +1,49 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# System-wide part of the Sai look that is not plain files in the overlay: points Mint's
+# own defaults at the Sai theme and wallpaper, installs the login-screen CSS for the
+# lightdm user, then rebuilds the schema and dconf databases. Run as root, any number of
+# times: by 20-appearance.sh when the ISO is built, and by the look migration on
+# machines that are already installed.
+set -e
+
+# Mint's defaults: mint-artwork's schema override sorts after Sai's, and the GTK greeter
+# config ships with Mint names. Older Sai builds rewrote both to Cinnamon-Delight.
+ART=/usr/share/glib-2.0/schemas/mint-artwork.gschema.override
+if [ -f "$ART" ]; then
+    sed -i \
+        -e 's/Mint-Y-Dark-Aqua\|Mint-Y-Dark\|Mint-Y-Aqua\|Cinnamon-Delight/Sai-Liquid-Glass-Light/g' \
+        -e 's/Mint-Y-Sand/Win11/g' \
+        -e 's|/usr/share/backgrounds/linuxmint/default_background.jpg|/usr/share/backgrounds/sai/default.png|g' \
+        -e 's/linuxmint-logo-ring-symbolic/sai-logo-symbolic/g' \
+        "$ART"
+fi
+GREETER=/etc/lightdm/lightdm-gtk-greeter.conf.d/99_linuxmint.conf
+if [ -f "$GREETER" ]; then
+    sed -i \
+        -e 's|/usr/share/backgrounds/linuxmint/default_background.jpg|/usr/share/backgrounds/sai/default.png|g' \
+        -e 's/Mint-Y-Aqua\|Cinnamon-Delight/Sai-Liquid-Glass-Light/g' -e 's/Mint-Y-Sand/Win11/g' \
+        "$GREETER"
+fi
+
+# Login screen CSS: GTK reads it from the greeter user's home at USER priority. Nothing
+# under /var ships in the overlay or the package, so place it here, owned by lightdm.
+LIGHTDM_HOME=$(getent passwd lightdm | cut -d: -f6)
+if [ -n "$LIGHTDM_HOME" ]; then
+    install -D -o lightdm -g lightdm -m 0644 /usr/share/sai/greeter/gtk.css \
+        "$LIGHTDM_HOME/.config/gtk-3.0/gtk.css"
+    chown lightdm:lightdm "$LIGHTDM_HOME/.config" "$LIGHTDM_HOME/.config/gtk-3.0"
+else
+    echo "[sai-look] WARNING: no lightdm user; login screen CSS not installed" >&2
+fi
+
+# Win11 icon overrides: the grid glyph in place of the Mint and Sai marks, and tray
+# icons recoloured for the light panel (Win11's status icons are drawn white, for dark
+# panels). Copied into the installed theme, since its installer replaces the directory.
+if [ -d /usr/share/sai/icon-overrides/Win11 ] && [ -d /usr/share/icons/Win11 ]; then
+    cp -a --no-preserve=ownership /usr/share/sai/icon-overrides/Win11/. /usr/share/icons/Win11/
+    gtk-update-icon-cache -f /usr/share/icons/Win11 >/dev/null 2>&1 || true
+fi
+
+glib-compile-schemas /usr/share/glib-2.0/schemas/
+dconf update

@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tell grub-pc which disk to reinstall its BIOS core image on during upgrades.
+# The disk name (vda, sda, xvda...) is only known on the running VM, so this
+# runs at every boot; without it a grub-pc upgrade would leave a stale core.img.
+set -e
+root=$(findmnt -no SOURCE /boot 2>/dev/null || findmnt -no SOURCE /)
+disk=$(lsblk -npo PKNAME "$root" 2>/dev/null | head -n1)
+[ -b "$disk" ] || exit 0
+current=$(debconf-show grub-pc 2>/dev/null | sed -n 's/^[* ]*grub-pc\/install_devices: //p')
+[ "$current" = "$disk" ] && exit 0
+echo "grub-pc grub-pc/install_devices multiselect $disk" | debconf-set-selections
+echo "grub-pc grub-pc/install_devices_empty boolean false" | debconf-set-selections

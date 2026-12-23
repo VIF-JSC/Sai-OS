@@ -1,0 +1,10 @@
+[Nemo Action]
+Name=Verify ML-DSA-65 Signature (Sai PQC)
+Name[vi]=Xác minh chữ ký ML-DSA-65 (Sai PQC)
+Comment=Verify a post-quantum detached signature (.saipqc.sig)
+Comment[vi]=Kiểm tra tính hợp lệ của chữ ký hậu lượng tử (.saipqc.sig)
+Exec=/usr/bin/sai-pqc-gui --verify %F
+Icon-Name=security-high
+Selection=s
+Extensions=any;
+EscapeSpaces=false

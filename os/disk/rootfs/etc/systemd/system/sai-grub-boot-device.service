@@ -1,0 +1,10 @@
+[Unit]
+Description=Record the boot disk for grub-pc upgrades
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/sai/grub-boot-device
+
+[Install]
+WantedBy=multi-user.target

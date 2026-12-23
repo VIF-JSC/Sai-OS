@@ -22,8 +22,29 @@ fi
 WPS_DEB_URL="${WPS_DEB_URL:-https://wdl1.pcfg.cache.wpscdn.com/wpsdl/wpsoffice/download/linux/11723/wps-office_11.1.0.11723.XA_amd64.deb}"
 DEB=/tmp/wps-office.deb
 
+# WPS's postinst names its template folder after what it finds in /root: with neither
+# 模板 nor Templates there, it creates /etc/skel/模板 and every new user gets a stray
+# Chinese folder in Home. Give it the English folder to find, so its templates land
+# in Templates (the XDG folder Nemo's "Create New Document" reads).
+mkdir -p /root/Templates
+
+# A rootfs provisioned before this fix still has the stray folder: move its templates
+# into Templates (keeping any file already there) and drop the folder once empty.
+relocate_stray_templates() {
+    local d
+    for d in /etc/skel /root; do
+        [ -d "$d/模板" ] || continue
+        mkdir -p "$d/Templates"
+        find "$d/模板" -maxdepth 1 -type f -exec cp --update=none -t "$d/Templates" {} +
+        find "$d/模板" -maxdepth 1 -type f -exec sh -c \
+            'for f; do if cmp -s "$f" "$0/$(basename "$f")"; then rm -f "$f"; fi; done' "$d/Templates" {} +
+        rmdir "$d/模板" 2>/dev/null || echo "[office] WARNING: $d/模板 is not empty, left in place" >&2
+    done
+}
+
 if [ -d /opt/kingsoft/wps-office ]; then
     echo "[office] WPS already present in the rootfs — skipping."
+    relocate_stray_templates
     exit 0
 fi
 
@@ -43,5 +64,6 @@ if ! "${APT[@]}" install -y "$DEB"; then
     fi
 fi
 rm -f "$DEB"
+relocate_stray_templates
 
 echo "[office] done."

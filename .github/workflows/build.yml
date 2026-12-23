@@ -27,10 +27,13 @@ jobs:
       - name: shellcheck
         run: |
           sudo apt-get install -y shellcheck
-          shellcheck -S warning -x saibuild builder/*.sh os/provision.d/*.sh \
+          shellcheck -S warning -x saibuild builder/*.sh os/provision.d/*.sh os/disk/provision.d/*.sh \
+            os/disk/rootfs/usr/lib/sai/grub-boot-device \
             os/rootfs/usr/bin/sai-update os/rootfs/usr/bin/sai-theme-apply \
             os/rootfs/usr/bin/sai-first-run os/rootfs/usr/bin/sai-install-launcher \
-            os/rootfs/usr/local/bin/sai-input-setup
+            os/rootfs/usr/local/bin/sai-input-setup \
+            os/rootfs/usr/lib/sai/fastfetch-wrapper os/rootfs/usr/lib/sai/sai-look-system \
+            os/rootfs/usr/lib/sai/sai-look-migrate-user os/rootfs/usr/share/sai/migrations/*.sh
 
       - name: unittest
         run: python3 -m unittest discover -s tests -v

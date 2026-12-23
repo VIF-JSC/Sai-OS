@@ -20,6 +20,8 @@ APT_MIRROR="${APT_MIRROR:-}"
 # --- Optional components ---
 SAI_WPS="${SAI_WPS:-1}"          # 0 = skip WPS Office (keep LMDE's LibreOffice)
 WPS_DEB_URL="${WPS_DEB_URL:-}"   # alternative WPS .deb URL; empty = default in 50-office.sh
+SAI_PQC_DEB_DIR="${SAI_PQC_DEB_DIR:-}"   # optional directory containing sai-pqc-*.deb packages
+SAI_PQC_DEB_URL="${SAI_PQC_DEB_URL:-}"   # optional URL to download sai-pqc .deb at build time
 
 # --- Working directories ---
 WORK="${WORK:-./build}"
@@ -32,6 +34,17 @@ CACHE_ISO="$WORK/.cache/iso-tree"
 OUT_ISO="${OUT_ISO:-Sai-${SAI_VERSION}-amd64.iso}"
 # ISO volume label: ISO 9660 allows only A-Z 0-9 _ (a hyphen triggers warnings)
 ISO_LABEL="SAI"
+
+# --- Cloud disk image (./saibuild disk) ---
+# Virtual disk size; "auto" = provisioned rootfs + DISK_HEADROOM_GB, rounded up.
+# The cloud flavor's disk must be at least this big; the root partition grows
+# to fill a bigger disk on first boot (cloud-init growpart).
+DISK_SIZE="${DISK_SIZE:-auto}"
+DISK_HEADROOM_GB="${DISK_HEADROOM_GB:-4}"
+# Space-separated output formats: qcow2 raw vhd vmdk
+DISK_FORMATS="${DISK_FORMATS:-qcow2}"
+DISK_BASENAME="${DISK_BASENAME:-Sai-${SAI_VERSION}-amd64-cloud}"
+SAI_XRDP="${SAI_XRDP:-1}"        # 0 = no remote desktop (SSH + provider console only)
 
 # --- squashfs compression: lz4 is fast for dev, xz is small for release ---
 SQUASH_ARGS=(-comp lz4 -noappend)

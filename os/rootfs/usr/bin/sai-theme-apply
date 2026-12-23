@@ -10,8 +10,8 @@ STAMP="$HOME/.config/sai-theme-applied"
 set_key() { gsettings set "$@" 2>/dev/null || true; }
 
 # Theme + fonts
-set_key org.cinnamon.theme name 'Cinnamon-Delight'
-set_key org.cinnamon.desktop.interface gtk-theme 'Cinnamon-Delight'
+set_key org.cinnamon.theme name 'Sai-Liquid-Glass-Light'
+set_key org.cinnamon.desktop.interface gtk-theme 'Sai-Liquid-Glass-Light'
 set_key org.cinnamon.desktop.interface icon-theme 'Win11'
 set_key org.cinnamon.desktop.interface cursor-theme 'Bibata-Modern-Classic'
 set_key org.cinnamon.desktop.interface font-name 'Be Vietnam Pro 10'

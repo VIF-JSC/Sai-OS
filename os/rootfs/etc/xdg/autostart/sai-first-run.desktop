@@ -2,11 +2,11 @@
 Type=Application
 Name=Sai First Run
 Name[vi]=Chào mừng Sai lần đầu
-Comment=Open the welcome app on first login
-Comment[vi]=Mở app chào mừng ở lần đăng nhập đầu tiên
+Comment=Greeting and welcome page on first login
+Comment[vi]=Lời chào và trang chào mừng ở lần đăng nhập đầu tiên
 Exec=/usr/bin/sai-first-run
 Terminal=false
 NoDisplay=true
-X-GNOME-Autostart-Delay=8
+X-GNOME-Autostart-Delay=2
 AutostartCondition=unless-exists .config/sai-welcome-seen
 OnlyShowIn=X-Cinnamon;

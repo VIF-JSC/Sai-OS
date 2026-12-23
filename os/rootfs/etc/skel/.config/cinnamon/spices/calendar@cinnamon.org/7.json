@@ -1,0 +1,12 @@
+{
+    "__md5__": "",
+    "use-custom-format": {
+        "value": true
+    },
+    "custom-format": {
+        "value": "%a %b %e, %H:%M"
+    },
+    "custom-tooltip-format": {
+        "value": "%A, %B %e, %Y"
+    }
+}

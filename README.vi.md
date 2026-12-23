@@ -38,7 +38,7 @@ Sai dịch chuyển hoàn toàn khỏi mô hình hệ điều hành phụ thuộ
 
 | Nhóm chức năng | Chi tiết tính năng |
 |---|---|
-| **Trải nghiệm giao diện** | Giao diện Cinnamon phong cách Windows, menu Cinnamenu, taskbar quen thuộc, bộ icon Win11, con trỏ Bibata, theme Cinnamon Delight. |
+| **Trải nghiệm giao diện** | Giao diện Cinnamon phong cách Windows, menu Cinnamenu, taskbar quen thuộc, bộ icon Win11, con trỏ Bibata, theme Sai Liquid Glass (sáng, kèm biến thể tối). |
 | **Bản địa hóa & Phông chữ** | Sinh sẵn locale `vi_VN`, múi giờ `Asia/Ho_Chi_Minh`, phông chữ doanh nghiệp `Be Vietnam Pro`, bộ gõ `fcitx5` + `Lotus` (Telex gõ ngay, bật/tắt bằng phím `` ` ``). Giao diện mặc định Tiếng Anh, dễ dàng chuyển sang Tiếng Việt trong Cài đặt → Ngôn ngữ. |
 | **Bộ ứng dụng văn phòng** | WPS Office (tùy chọn, tương thích cao với Word/Excel/PowerPoint) hoặc LibreOffice, Firefox, Flameshot, quản lý clipboard CopyQ, System Monitor, danh mục mẫu văn bản tạo nhanh (`etc/skel/Templates`). |
 | **Quản trị vận hành** | Hệ thống cập nhật tập trung `sai-update`, tự động tạo snapshot Timeshift trước khi nâng cấp để rollback an toàn, hệ thống migration tuần tự. |
@@ -80,6 +80,7 @@ sudo ./saibuild shell       # Truy cập môi trường chroot để kiểm th�
 sudo ./saibuild quick       # Đóng gói lại ISO ngay sau khi sửa đổi rootfs overlay
 bash builder/inspect-iso.sh # Kiểm tra bootloader và nhận diện thương hiệu của ISO
 make test                   # Chạy kiểm thử tĩnh (không cần quyền root)
+make deb-desktop            # Gói giao diện cho các máy đã cài đặt (docs/REBRAND.md)
 ```
 
 ### Các biến môi trường tùy biến
@@ -125,8 +126,9 @@ Sai-OS/
 │   ├── rootfs/               # Tệp ghi đè lên hệ thống đích (cấu hình, dịch vụ update)
 │   └── provision.d/          # Các kịch bản provision chạy tuần tự trong chroot (10- đến 90-)
 ├── brand/
-│   ├── apply.py              # Kịch bản tự động sinh asset logo, theme, màn hình khởi động
-│   ├── logo/                 # File logo vector gốc
+│   ├── apply.py              # Hình nền (đã cắt bỏ logo) và spinner khởi động
+│   ├── neutral.py            # Icon và nền khởi động không logo
+│   ├── Logo/                 # File thiết kế logo gốc (không đưa vào hệ điều hành)
 │   └── Wallpaper 4K/         # Hình nền máy tính thương hiệu
 ├── tests/                    # Bộ kiểm thử hồi quy tĩnh (cú pháp, gschema, cấu hình)
 └── docs/

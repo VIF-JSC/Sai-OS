@@ -14,13 +14,13 @@ panel-zone-text-sizes='[{"panelId": 1, "left":0.0, "center":0.0, "right":0.0}]'
 enabled-applets=['panel1:left:0:Cinnamenu@json:0', 'panel1:center:0:grouped-window-list@cinnamon.org:1', 'panel1:right:0:systray@cinnamon.org:2', 'panel1:right:1:notifications@cinnamon.org:5', 'panel1:right:2:calendar@cinnamon.org:7']
 favorite-apps=@as []
 app-menu-icon-name='/usr/share/pixmaps/sai-logo.png'
-system-icon='/usr/share/pixmaps/sai-logo.png'
+system-icon='computer'
 
 [org/cinnamon/theme]
-name='Cinnamon-Delight'
+name='Sai-Liquid-Glass-Light'
 
 [org/cinnamon/desktop/interface]
-gtk-theme='Cinnamon-Delight'
+gtk-theme='Sai-Liquid-Glass-Light'
 icon-theme='Win11'
 cursor-theme='Bibata-Modern-Classic'
 font-name='Be Vietnam Pro 10'
@@ -28,21 +28,53 @@ clock-show-date=true
 clock-use-24h=true
 
 [org/cinnamon/desktop/wm/preferences]
-theme='Cinnamon-Delight'
+theme='Sai-Liquid-Glass-Light'
 
 # Plain GTK/GNOME apps follow the same theme
 [org/gnome/desktop/interface]
-gtk-theme='Cinnamon-Delight'
+gtk-theme='Sai-Liquid-Glass-Light'
 icon-theme='Win11'
 cursor-theme='Bibata-Modern-Classic'
 font-name='Be Vietnam Pro 10'
 
 [org/gnome/desktop/wm/preferences]
-theme='Cinnamon-Delight'
+theme='Sai-Liquid-Glass-Light'
 
-# Apps pinned to the taskbar
-[org/cinnamon/applets/grouped-window-list]
-pinned-apps=['firefox.desktop','wps-office-prometheus.desktop','mintinstall.desktop','cinnamon-settings.desktop']
-title-display=1
-number-display=false
-group-apps=true
+# Light colour shown before the wallpaper loads. It lives here and not in
+# 99_sai.gschema.override: mint-artwork's override sorts later and resets it to black.
+[org/cinnamon/desktop/background]
+picture-uri='file:///usr/share/backgrounds/sai/default.png'
+picture-options='zoom'
+primary-color='#EAF4FF'
+secondary-color='#DCEEFF'
+color-shading-type='solid'
+
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/sai/default.png'
+picture-options='zoom'
+primary-color='#EAF4FF'
+secondary-color='#DCEEFF'
+color-shading-type='solid'
+
+# Taskbar pins and the clock format are not dconf keys: Cinnamon applets keep them in
+# per-user JSON, seeded from /etc/skel/.config/cinnamon/spices/.
+
+# Terminal: navy "Sai" profile (the default profile id of gnome-terminal) in a dark window
+[org/gnome/terminal/legacy]
+theme-variant='dark'
+
+[org/gnome/terminal/legacy/profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]
+visible-name='Sai'
+use-theme-colors=false
+background-color='#1E293B'
+foreground-color='#E2E8F0'
+bold-color-same-as-fg=true
+cursor-colors-set=true
+cursor-background-color='#38BDF8'
+cursor-foreground-color='#0F172A'
+highlight-colors-set=true
+highlight-background-color='#2563EB'
+highlight-foreground-color='#F8FAFC'
+palette=['#0F172A', '#F87171', '#4ADE80', '#FACC15', '#60A5FA', '#C084FC', '#38BDF8', '#CBD5E1', '#475569', '#FCA5A5', '#86EFAC', '#FDE047', '#93C5FD', '#D8B4FE', '#7DD3FC', '#F8FAFC']
+use-system-font=false
+font='DejaVu Sans Mono 11'

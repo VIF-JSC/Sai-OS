@@ -1,0 +1,18 @@
+{
+    "__md5__": "",
+    "pinned-apps": {
+        "value": [
+            "firefox.desktop",
+            "wps-office-prometheus.desktop",
+            "nemo.desktop",
+            "cinnamon-settings.desktop",
+            "org.gnome.Terminal.desktop"
+        ]
+    },
+    "number-display": {
+        "value": false
+    },
+    "enable-window-count-badges": {
+        "value": false
+    }
+}

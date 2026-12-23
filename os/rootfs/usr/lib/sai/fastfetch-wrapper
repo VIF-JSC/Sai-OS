@@ -1,0 +1,11 @@
+#!/bin/sh
+# Installed as /usr/local/bin/fastfetch (by 10-identity.sh, and by the look migration on
+# installed machines). Sai ships no logo: without it fastfetch would draw the Debian/Mint
+# logo it detects from ID_LIKE. --pqc shows the Sai summary with the post-quantum
+# key-exchange line; every other argument passes through unchanged.
+for a; do
+    shift
+    if [ "$a" = "--pqc" ]; then set -- "$@" -c /usr/share/sai/fastfetch-pqc.jsonc
+    else set -- "$@" "$a"; fi
+done
+exec /usr/bin/fastfetch --logo none "$@"

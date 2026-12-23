@@ -2,33 +2,14 @@
 
 from __future__ import annotations
 
-import json
 import os
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 
-PINNED = [
-    "firefox.desktop",
-    "wps-office-prometheus.desktop",
-    "mintinstall.desktop",
-    "cinnamon-settings.desktop",
-]
-
 
 class DesktopDefaultsTests(unittest.TestCase):
-    def test_taskbar_pins_consistent(self):
-        """Taskbar pins in dconf and in the applet schema must match."""
-        dconf = (ROOT / "os/rootfs/etc/dconf/db/local.d/00-sai-desktop").read_text()
-        for app in PINNED:
-            self.assertIn(app, dconf)
-
-        schema = json.loads(
-            (ROOT / "os/rootfs/usr/share/cinnamon/applets"
-                    "/grouped-window-list@cinnamon.org/settings-schema.json").read_text())
-        self.assertEqual(PINNED, schema["pinned-apps"]["default"])
-
     def test_no_unlisted_third_party_apps(self):
         """No third-party browser/chat app is preconfigured outside the list (Firefox is the default)."""
         for cfg in (ROOT / "os/rootfs/etc").rglob("*"):

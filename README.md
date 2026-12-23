@@ -38,7 +38,7 @@ Sai shifts the operating system paradigm from vendor-dictated cloud ecosystems t
 
 | Domain | Included Features & Capabilities |
 |---|---|
-| **Desktop Experience** | Windows-like Cinnamon desktop, Cinnamenu application launcher, traditional taskbar, Win11-style icons, Bibata cursor, Cinnamon Delight theme. |
+| **Desktop Experience** | Windows-like Cinnamon desktop, Cinnamenu application launcher, traditional taskbar, Win11-style icons, Bibata cursor, Sai Liquid Glass theme (light, with a dark variant). |
 | **Localization & Fonts** | Generated `vi_VN` locale, `Asia/Ho_Chi_Minh` timezone, `Be Vietnam Pro` corporate typography, `fcitx5` + `Lotus` input method (Telex toggle via `` ` `` key). English UI by default (switch to Tiếng Việt anytime in Settings → Languages). |
 | **Productivity Suite** | WPS Office (optional, full Word/Excel/PowerPoint compatibility) or LibreOffice, Firefox, Flameshot, CopyQ clipboard manager, System Monitor, right-click "New Document" templates (`etc/skel/Templates`). |
 | **Fleet Operations** | `sai-update` orchestrated maintenance, automatic Timeshift snapshot before upgrades for instant rollback, run-once sequential migrations. |
@@ -80,6 +80,7 @@ sudo ./saibuild shell       # Enter the chroot environment for debugging
 sudo ./saibuild quick       # Repack the ISO immediately after overlay edits
 bash builder/inspect-iso.sh # Inspect bootloader branding on the generated ISO
 make test                   # Execute static tests (no root required)
+make deb-desktop            # Desktop-look package for already-installed machines (docs/REBRAND.md)
 ```
 
 ### Build Environment Configuration
@@ -92,6 +93,36 @@ Custom parameters can be configured via environment variables (defaults in `buil
 | `SAI_WPS=0` | Omit WPS Office and retain LMDE's LibreOffice package | `1` |
 | `WPS_DEB_URL` | Custom download URL for WPS Office `.deb` package | Upstream build URL |
 | `APT_MIRROR` | Nearby Debian mirror to accelerate package downloads | `http://deb.debian.org/debian` |
+
+### Cloud Disk Image (qcow2 / raw / vhd / vmdk)
+
+For cloud providers that accept a custom image upload, build an installed,
+cloud-ready disk instead of the live ISO:
+
+```bash
+sudo ./saibuild disk                               # → Sai-<version>-amd64-cloud.qcow2
+sudo DISK_FORMATS="qcow2 vhd vmdk raw" ./saibuild disk   # several formats at once
+```
+
+The image reuses the provisioned rootfs and adds what a cloud VM needs: GRUB for
+both legacy BIOS and UEFI, `cloud-init` (SSH key, hostname, network, and root
+partition growth to the flavor's disk size), OpenSSH, `qemu-guest-agent`, a
+serial console, and (unless `SAI_XRDP=0`) an `xrdp` remote desktop on port 3389.
+The firewall stays on with only 22/tcp and 3389/tcp open. Install-time steps live
+in `os/disk/` and never touch the live workspace.
+
+After the VM boots, log in over SSH as **`sai`** with the key from the cloud
+panel (root login is disabled). To use the desktop, set a password first
+(`sudo passwd sai`), then connect with any RDP client, such as Windows Remote Desktop
+Connection. Restrict port 3389 to trusted addresses in the provider's security
+group.
+
+| Variable | Description | Default |
+|---|---|---|
+| `DISK_FORMATS` | Output formats: any of `qcow2 raw vhd vmdk` | `qcow2` |
+| `DISK_SIZE` | Virtual disk size (e.g. `20G`); `auto` = rootfs + headroom | `auto` |
+| `DISK_HEADROOM_GB` | Free space added in `auto` mode | `4` |
+| `SAI_XRDP=0` | Skip the xrdp remote desktop | `1` |
 
 ### Docker & macOS Support
 
@@ -125,8 +156,9 @@ Sai-OS/
 │   ├── rootfs/               # Files overlaid on target filesystem (configs, updates)
 │   └── provision.d/          # Ordered chroot provisioning scripts (10- to 90-)
 ├── brand/
-│   ├── apply.py              # Generation script for logos, themes, and splash art
-│   ├── logo/                 # Vector brand assets
+│   ├── apply.py              # Wallpapers (logo cropped out) and boot spinner
+│   ├── neutral.py            # Logo-free icons and boot backgrounds
+│   ├── Logo/                 # Logo design source (not shipped in the OS)
 │   └── Wallpaper 4K/         # Branded desktop backgrounds
 ├── tests/                    # Automated regression tests (syntax, pins, configs)
 └── docs/

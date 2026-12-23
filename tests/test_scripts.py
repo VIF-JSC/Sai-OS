@@ -12,11 +12,14 @@ SCRIPTS = (
     [ROOT / "saibuild"]
     + sorted((ROOT / "builder").glob("*.sh"))
     + sorted((ROOT / "os/provision.d").glob("*.sh"))
+    + sorted((ROOT / "os/disk/provision.d").glob("*.sh"))
+    + [ROOT / "os/disk/rootfs/usr/lib/sai/grub-boot-device"]
     + [ROOT / "os/rootfs/usr/bin/sai-update",
        ROOT / "os/rootfs/usr/bin/sai-theme-apply",
        ROOT / "os/rootfs/usr/local/bin/sai-input-setup",
        ROOT / "os/rootfs/usr/bin/sai-first-run",
-       ROOT / "os/rootfs/usr/bin/sai-install-launcher"]
+       ROOT / "os/rootfs/usr/bin/sai-install-launcher",
+       ROOT / "os/rootfs/usr/share/sai/migrations/10-enable-pqc.sh"]
 )
 
 
